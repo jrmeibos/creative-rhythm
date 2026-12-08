@@ -342,6 +342,30 @@
   color: #6b5610;
 }
 
+/* Seat count on a capped tier. Understated on purpose — it's a fact about
+   Julia's calendar, not a countdown. The --full variant drops the accent so a
+   sold-out card reads as closed rather than urgent. */
+.up-tier-seats {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--color-bloem);
+  background: rgba(112, 92, 108, 0.1);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  margin: 0.75rem auto 0;
+  display: inline-block;
+}
+.up-tier-seats--full {
+  color: rgba(16, 15, 16, 0.5);
+  background: rgba(16, 15, 16, 0.06);
+}
+/* Reserves the row's height on uncapped tiers without drawing anything. */
+.up-tier-seats--ghost {
+  visibility: hidden;
+  background: none;
+}
+
 /* ─── Feature checklist ────────────────────────────────────────────────── */
 
 .up-features {

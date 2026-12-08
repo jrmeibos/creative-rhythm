@@ -2225,6 +2225,22 @@ module.exports = {
     return { paid: row.paid || 0, pending: row.pending || 0, refunded: row.refunded || 0 };
   },
 
+  // How many people hold each membership tier, for the capped tier's
+  // "N spots open" line on /upgrade. Keyed by tier id (see lib/stripe.js).
+  // When recurring billing lands this needs an "and still active" filter —
+  // a lapsed member frees their seat.
+  countMembershipsByTier() {
+    const rows = db.prepare(
+      `SELECT enrollment_tier AS tier, COUNT(*) AS n
+         FROM users
+        WHERE enrollment_tier IS NOT NULL
+        GROUP BY enrollment_tier`
+    ).all();
+    const out = {};
+    for (const r of rows) out[r.tier] = r.n;
+    return out;
+  },
+
   // Counts scoped to one challenge start date, so capacity for the current
   // cohort doesn't include seats from a previous one (every registrant for a
   // given challenge shares its start date).

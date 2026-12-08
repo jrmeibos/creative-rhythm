@@ -1329,20 +1329,33 @@ app.get('/upgrade', (req, res) => {
     }
   }
   const features = STRIPE.getFeatures();
+  // Seats taken per tier, so a capped tier shows a real number rather than a
+  // decorative one. Only the capped tier reads it.
+  const takenByTier = db.countMembershipsByTier();
   res.render('upgrade', {
-    title: 'Continue with the full course',
+    title: 'Keep growing',
     page: 'upgrade',
     features,
+    challengePriceLabel: STRIPE.formatPrice(STRIPE.getChallengePriceCents()),
     tiers: STRIPE.getTiers().map(t => ({
       id:                 t.id,
       name:               t.name,
       priceCents:         t.priceCents,
       priceLabel:         STRIPE.formatPrice(t.priceCents),
+      // "month" → "per month" under the figure. Every tier is monthly today;
+      // kept per-tier so adding an annual option is a data change, not a
+      // template change.
+      intervalLabel:      t.interval ? `per ${t.interval}` : 'one-time',
       originalPriceLabel: t.originalPriceCents ? STRIPE.formatPrice(t.originalPriceCents) : null,
       savingsLabel:       t.originalPriceCents
         ? STRIPE.formatPrice(t.originalPriceCents - t.priceCents)
         : null,
       priceNote:          t.priceNote || null,
+      // null on uncapped tiers; 0 means full, and the card says so instead of
+      // inviting someone to buy a seat that isn't there.
+      seatsRemaining:     t.seatCap
+        ? Math.max(0, t.seatCap - (takenByTier[t.id] || 0))
+        : null,
       tagline:            t.tagline,
       includes:           t.includes,
       labelOverrides:     t.labelOverrides || {},
@@ -1408,6 +1421,18 @@ app.post('/api/checkout/create-payment-intent', requireAuth, async (req, res) =>
   const tierId = (req.body && req.body.tier) || '';
   const tier = STRIPE.findTier(tierId);
   if (!tier) return res.status(400).json({ error: 'Please choose a tier before continuing.' });
+
+  // SAFETY RAIL. The tiers became monthly memberships in Dec 2026, but this
+  // endpoint still creates a ONE-TIME PaymentIntent — recurring billing isn't
+  // built yet. Charging $39 once for something the page calls "per month"
+  // would be taking someone's money under the wrong terms, so refuse until
+  // Stripe Subscriptions are wired up. Remove this block as part of that work.
+  if (tier.interval) {
+    console.warn('[stripe] blocked one-time checkout for recurring tier:', tier.id);
+    return res.status(503).json({
+      error: 'Memberships aren\'t open for self-serve checkout yet. Reach out to Julia and she\'ll get you set up.',
+    });
+  }
 
   try {
     const intent = await STRIPE.createUpgradePaymentIntent(dbUser.id, dbUser.email, tier.id);

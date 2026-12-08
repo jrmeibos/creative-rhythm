@@ -40,26 +40,26 @@
       <% } %>
 
       <header class="up-header">
-        <h1 class="up-title">Continue with the full Creative's Garden</h1>
+        <h1 class="up-title">Keep growing</h1>
         <p class="up-subtitle">
-          Three paths through the rest of the course. All three unlock every
-          week of the material — the difference is how much of me comes with
-          it.
+          You've built the practice. This is where it keeps going — the whole
+          garden, every season, month to month. All three open the same doors.
+          The difference is how much company you'd like along the way.
         </p>
       </header>
 
       <!-- ─── Challenge callout ──────────────────────────────────────────── -->
-      <!-- The 3-week Winter run is now the paid, fully-refundable challenge —
-           the entry point into the Garden. This callout points newcomers to
-           it; signed-in students already in it get a small confirmation. -->
+      <!-- The paid 3-week challenge is the gateway into the Garden — you come
+           through it before a membership. This callout points newcomers to it;
+           signed-in students already in it get a small confirmation. -->
       <section class="up-trial-banner" aria-labelledby="up-trial-title">
         <div class="up-trial-copy">
           <p class="up-trial-eyebrow">New here?</p>
           <h2 class="up-trial-title" id="up-trial-title">Start with the 3-week challenge</h2>
           <p class="up-trial-body">
-            Begin with the basics — three weeks of daily recording to see what
-            unblocks. It's $299, and fully refundable when you complete it.
-            Continue into the full program from there if it's a fit.
+            The challenge is the way in. Three weeks of daily recording to build
+            the practice first — <%= locals.challengePriceLabel || '$199' %>, one time.
+            The garden opens up from there, if you want to keep going.
           </p>
         </div>
         <div class="up-trial-cta-wrap">
@@ -95,7 +95,9 @@
                     <span class="up-tier-price-original"><%= t.originalPriceLabel %></span>
                   <% } %>
                   <span class="up-tier-price-amount"><%= t.priceLabel %></span>
-                  <span class="up-tier-price-once">one-time</span>
+                  <%# Class name kept as a styling hook; the text is now the
+                      billing interval rather than a hardcoded "one-time". %>
+                  <span class="up-tier-price-once"><%= t.intervalLabel %></span>
                   <% if (t.priceNote) { %>
                     <span class="up-tier-price-note">
                       <% if (t.savingsLabel) { %><strong>Save <%= t.savingsLabel %></strong> · <% } %>
@@ -103,6 +105,23 @@
                     </span>
                   <% } %>
                 </div>
+
+                <%# Capped tier: say how many seats are actually left. Julia's
+                    own hours are the limit, so this is information, not a
+                    pressure tactic — and at 0 the card stops selling. %>
+                <% if (t.seatsRemaining !== null) { %>
+                  <p class="up-tier-seats<%= t.seatsRemaining === 0 ? ' up-tier-seats--full' : '' %>">
+                    <% if (t.seatsRemaining === 0) { %>
+                      Full right now — ask to join the waitlist
+                    <% } else { %>
+                      <%= t.seatsRemaining %> <%= t.seatsRemaining === 1 ? 'spot' : 'spots' %> open
+                    <% } %>
+                  </p>
+                <% } else { %>
+                  <%# Holds the same height on uncapped tiers so the feature
+                      rows line up across all three cards. %>
+                  <p class="up-tier-seats up-tier-seats--ghost" aria-hidden="true">&nbsp;</p>
+                <% } %>
 
                 <ul class="up-features">
                   <% features.forEach(function(f) {
@@ -149,7 +168,7 @@
             <span class="up-summary-tier" id="up-summary-tier-name">—</span>
           </div>
           <div class="up-summary-row">
-            <span class="up-summary-label">Total</span>
+            <span class="up-summary-label">Billed monthly</span>
             <span class="up-summary-price" id="up-summary-price">—</span>
           </div>
         </div>
