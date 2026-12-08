@@ -2695,6 +2695,109 @@
 }
 .recording-reflect-textarea:focus { border-color: var(--color-bloem); }
 
+/* ─── Scale answer (1-10) inside the reflect form ─────────────────────────
+   A row of tappable numbers rather than a slider: one tap, no dragging, and
+   nothing is preselected so an unanswered scale stays honestly blank. The row
+   shrinks to fit narrow phones instead of wrapping — ten numbers on two lines
+   stop reading as a scale. */
+.recording-scale {
+  margin-bottom: 0.85rem;
+}
+
+.recording-scale-row {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.recording-scale-opt {
+  flex: 1 1 0;
+  min-width: 0;
+  cursor: pointer;
+}
+
+/* Visually hidden, but still focusable and announced — keyboard users tab to
+   the group and pick with the arrow keys. */
+.recording-scale-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.recording-scale-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  background: rgba(112, 92, 108, 0.04);
+  border: 1.5px solid rgba(112, 92, 108, 0.12);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: rgba(16, 15, 16, 0.65);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.recording-scale-opt:hover .recording-scale-num {
+  border-color: rgba(112, 92, 108, 0.35);
+}
+
+.recording-scale-input:checked + .recording-scale-num {
+  background: var(--color-bloem);
+  border-color: var(--color-bloem);
+  color: #fff;
+  font-weight: 500;
+}
+
+.recording-scale-input:focus-visible + .recording-scale-num {
+  outline: 2px solid var(--color-bloem);
+  outline-offset: 2px;
+}
+
+.recording-scale-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.recording-scale-end {
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 300;
+  color: rgba(16, 15, 16, 0.5);
+}
+.recording-scale-ends .recording-scale-end:last-child {
+  text-align: right;
+}
+
+.recording-scale-clear {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: rgba(16, 15, 16, 0.5);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.recording-scale-clear:hover { color: var(--color-bloem); }
+/* The class's own `display` outranks the UA's [hidden] rule, so restate it. */
+.recording-scale-clear[hidden] { display: none; }
+
+/* Ten across leaves each number narrow on a phone, so buy back some tap area
+   in the one direction that's free — height. */
+@media (max-width: 420px) {
+  .recording-scale-row { gap: 0.15rem; }
+  .recording-scale-num { height: 2.5rem; font-size: 0.8rem; }
+  .recording-scale-end { font-size: 0.7rem; }
+}
+
 .recording-reflect-actions {
   display: flex;
   align-items: center;

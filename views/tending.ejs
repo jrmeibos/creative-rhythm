@@ -196,6 +196,12 @@
                       <p class="tending-field-value"><%= c.how_it_felt %></p>
                     </div>
                   <% } %>
+                  <% if (c.ease_rating) { %>
+                    <div class="tending-field">
+                      <div class="tending-field-label">How easy it was to record</div>
+                      <p class="tending-field-value"><%= c.ease_rating %> / 10</p>
+                    </div>
+                  <% } %>
                   <% if (c.takeaway) { %>
                     <div class="tending-field">
                       <div class="tending-field-label">Takeaway</div>
@@ -208,7 +214,7 @@
                       <p class="tending-field-value"><%= c.reflection_text %></p>
                     </div>
                   <% } %>
-                  <% if (!c.talked_about && !c.how_it_felt && !c.takeaway && !c.reflection_text) { %>
+                  <% if (!c.talked_about && !c.how_it_felt && !c.ease_rating && !c.takeaway && !c.reflection_text) { %>
                     <p class="tending-field-empty">You didn't write anything for this one — just watch, and choose where it goes.</p>
                   <% } %>
                 </div>
@@ -334,13 +340,11 @@
       <input type="date" id="tending-log-date" class="tending-log-date"
              min="<%= courseStartDate %>" max="<%= todayStr %>" value="<%= todayStr %>">
       <% cuttingPrompts.forEach(function (p) { %>
-        <div class="recording-reflect-field">
-          <label class="recording-reflect-q" for="tending-log-<%= p.key %>"><%= p.label %></label>
-          <% if (p.help) { %><p class="recording-reflect-help"><%= p.help %></p><% } %>
-          <textarea id="tending-log-<%= p.key %>"
-                    class="recording-reflect-textarea tending-log-textarea"
-                    data-cutting-key="<%= p.key %>" rows="3"></textarea>
-        </div>
+        <%- include('partials/cutting-field', {
+              p,
+              idPrefix: 'tending-log-',
+              textareaClass: 'tending-log-textarea'
+            }) %>
       <% }); %>
       <p class="tending-log-error" data-tending-log-error hidden></p>
       <div class="tending-pause-actions">
@@ -350,6 +354,7 @@
     </div>
   </div>
 
+  <script src="/js/cutting-scale.js"></script>
   <script>
     (function () {
       // ── First-time intro overlay ─────────────────────────────────────────
@@ -469,6 +474,7 @@
         logModal.setAttribute('hidden', '');
         if (logError) logError.hidden = true;
         if (logSave) logSave.disabled = false;
+        if (window.clearCuttingScales) window.clearCuttingScales(logModal);
       }
       function showLogError(msg) {
         if (logError) { logError.textContent = msg; logError.hidden = false; }
@@ -493,6 +499,10 @@
             payload[t.dataset.cuttingKey] = v;
             if (v) anyFilled = true;
           });
+          // A scale answer on its own is enough to save — see cutting-scale.js.
+          if (window.readCuttingScales && window.readCuttingScales(logModal, payload)) {
+            anyFilled = true;
+          }
           if (!anyFilled) { showLogError('Add a note or two so there’s something to review later.'); return; }
           logSave.disabled = true;
           if (logError) logError.hidden = true;

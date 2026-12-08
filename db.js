@@ -968,6 +968,15 @@ db.exec(`
     db.exec("ALTER TABLE cuttings ADD COLUMN title TEXT");
     console.log('✓ Migrated: added title to cuttings');
   }
+  // Cuttings: how easy it was to record that day — an integer 1-10 (1 =
+  // nearly impossible, 10 = easy as pie), or NULL when the student skipped
+  // the question. It's optional like every other field on the log form, so
+  // NULL is a normal value and means "unanswered", not zero.
+  if (!cuttingCols2.includes('ease_rating')) {
+    db.exec("ALTER TABLE cuttings ADD COLUMN ease_rating INTEGER");
+    console.log('✓ Migrated: added ease_rating to cuttings');
+  }
+
   // Cuttings: how the entry was made / where it lives (e.g. "Camera roll",
   // "Voice Memos", "Notebook", or the student's own), and an optional link if
   // the entry lives somewhere online. Both nullable — the entry itself lives
@@ -3489,18 +3498,18 @@ module.exports = {
   // Cuttings: daily reflection from the Dashboard recording practice.
   // Caller is responsible for trimming each field + the all-empty check;
   // this just inserts. `fields` is { reflection_text, talked_about,
-  // how_it_felt, takeaway } — any/all may be null. `recordedDate` is the
-  // day-it-happened (YYYY-MM-DD) — caller stamps it explicitly (today for
-  // normal logging, a backdated date for backdating). `prompt` is the
+  // how_it_felt, ease_rating, takeaway } — any/all may be null. `recordedDate`
+  // is the day-it-happened (YYYY-MM-DD) — caller stamps it explicitly (today
+  // for normal logging, a backdated date for backdating). `prompt` is the
   // vestigial legacy column. `videoUid` is an optional Cloudflare Stream uid
   // when the student attached a video to this entry.
   createCutting(userId, season, prompt, fields, recordedDate, videoUid) {
     return db.prepare(`
       INSERT INTO cuttings
         (user_id, season, prompt, recorded_date,
-         reflection_text, talked_about, how_it_felt, takeaway, video_uid,
-         location, link)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         reflection_text, talked_about, how_it_felt, ease_rating, takeaway,
+         video_uid, location, link)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       userId,
       season || null,
@@ -3509,6 +3518,9 @@ module.exports = {
       fields.reflection_text || null,
       fields.talked_about    || null,
       fields.how_it_felt     || null,
+      // Numeric, and `|| null` would swallow a legitimate 0 — be explicit so
+      // only a genuinely absent rating becomes NULL.
+      fields.ease_rating == null ? null : fields.ease_rating,
       fields.takeaway        || null,
       videoUid || null,
       fields.location || null,
@@ -3632,6 +3644,7 @@ module.exports = {
     return db.prepare(
       `SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
               c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
+              c.ease_rating,
               c.watched, c.edited, c.kind, c.title,
               latest.category        AS tending_category,
               latest.reflection_text AS tending_reflection,
@@ -3658,7 +3671,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              watched, edited
+              ease_rating, watched, edited
        FROM cuttings WHERE user_id = ?
        ORDER BY recorded_date ASC, created_at ASC`
     ).all(userId);
@@ -3682,7 +3695,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              watched, edited
+              ease_rating, watched, edited
        FROM cuttings WHERE user_id = ?
          AND recorded_date BETWEEN ? AND ?
        ORDER BY recorded_date ASC, created_at ASC`
@@ -3696,7 +3709,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              watched, edited, video_uid, location, link
+              ease_rating, watched, edited, video_uid, location, link
        FROM cuttings WHERE user_id = ? AND recorded_date = ?
        ORDER BY created_at ASC`
     ).all(userId, recordedDate);
@@ -3820,7 +3833,8 @@ module.exports = {
     if (reviewWeek) {
       const uncurated = db.prepare(`
         SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
-               c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway
+               c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
+               c.ease_rating
         FROM cuttings c
         WHERE c.user_id = ?
           AND NOT EXISTS (
@@ -3842,6 +3856,7 @@ module.exports = {
     const resurfacing = db.prepare(`
       SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
              c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
+             c.ease_rating,
              latest.category  AS last_category,
              latest.curated_at AS last_curated_at
       FROM cuttings c

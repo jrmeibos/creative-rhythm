@@ -100,7 +100,7 @@
         <% populated.forEach(function (p) { %>
           <div class="dayview-field">
             <p class="dayview-field-label"><%= p.label %></p>
-            <p class="dayview-field-text"><%= c[p.key] %></p>
+            <p class="dayview-field-text"><%= cuttingValue(p, c[p.key]) %></p>
           </div>
         <% }); %>
       </article>
@@ -208,14 +208,7 @@
       </div>
     <% } %>
     <% cuttingPrompts.forEach(function (p) { %>
-      <div class="recording-reflect-field">
-        <label class="recording-reflect-q" for="dayview-input-<%= p.key %>"><%= p.label %></label>
-        <% if (p.help) { %><p class="recording-reflect-help"><%= p.help %></p><% } %>
-        <textarea id="dayview-input-<%= p.key %>"
-                  class="recording-reflect-textarea"
-                  data-cutting-key="<%= p.key %>"
-                  rows="3"></textarea>
-      </div>
+      <%- include('cutting-field', { p, idPrefix: 'dayview-input-', textareaClass: '' }) %>
     <% }); %>
     <div class="recording-reflect-actions">
       <button type="button" class="recording-card-btn" id="dayview-save">Save</button>

@@ -106,6 +106,18 @@ app.set('views', path.join(__dirname, 'views'));
 // surface can read the field definitions without per-route plumbing.
 app.locals.cuttingPrompts = CUTTING_PROMPTS;
 
+// Render one stored cutting answer for display. Free-text answers come back
+// as-is; a 'scale' answer reads as "7 / 10" so the number always carries its
+// ceiling. Every surface that shows a logged recording goes through this, so
+// adding another field type only needs a branch here.
+// (ejs.renderFile bypasses app.locals — the PDF export passes it explicitly.)
+function cuttingValue(prompt, value) {
+  if (value == null || String(value).trim() === '') return '';
+  if (prompt.type === 'scale') return `${value} / ${prompt.max}`;
+  return value;
+}
+app.locals.cuttingValue = cuttingValue;
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 // Capture the raw request body while still parsing JSON. Stripe webhook
@@ -1036,16 +1048,32 @@ app.get('/dashboard/day', requireAuth, (req, res) => {
 });
 
 // ─── Daily recording practice: save an optional reflection ("cutting") ─────
-// Accepts the four CUTTING_PROMPTS fields as optional strings + an optional
-// recorded_date (YYYY-MM-DD) for backdating. All-empty fields → no row.
-// When recorded_date is omitted, the cutting is stamped for today (the user's
-// timezone-aware today). When recorded_date is supplied and valid, the cutting
-// is stamped for that day.
+// Accepts every CUTTING_PROMPTS field as optional + an optional recorded_date
+// (YYYY-MM-DD) for backdating. All-empty fields → no row. When recorded_date
+// is omitted, the cutting is stamped for today (the user's timezone-aware
+// today). When recorded_date is supplied and valid, the cutting is stamped for
+// that day.
 app.post('/dashboard/cutting', requireAuth, (req, res) => {
   const body = req.body || {};
   const fields = {};
   let anyFilled = false;
-  for (const { key } of CUTTING_PROMPTS) {
+  for (const prompt of CUTTING_PROMPTS) {
+    const { key } = prompt;
+    // A 'scale' answer is an integer inside the prompt's own min..max, or
+    // absent. Reject an out-of-range value rather than silently dropping it:
+    // the forms can only ever send a valid one, so a bad value means a client
+    // bug worth seeing, and the save retries rather than losing the answer.
+    if (prompt.type === 'scale') {
+      const raw = body[key];
+      if (raw == null || raw === '') { fields[key] = null; continue; }
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < prompt.min || n > prompt.max) {
+        return res.status(400).json({ error: `Invalid ${key}.` });
+      }
+      fields[key] = n;
+      anyFilled = true;
+      continue;
+    }
     const raw = typeof body[key] === 'string' ? body[key].trim() : '';
     fields[key] = raw || null;
     if (raw) anyFilled = true;
@@ -3545,6 +3573,7 @@ app.get('/greenhouse/cuttings/export', requireAuth, async (req, res) => {
       badgePngBase64: CUTTINGS_PDF_ASSETS.badgePngBase64,
       fontFaceCss:    CUTTINGS_PDF_ASSETS.fontFaceCss,
       cuttingPrompts: CUTTING_PROMPTS,  // ejs.renderFile bypasses app.locals
+      cuttingValue,                     // …and so does the display helper
       dateRangeLabel,
       seasonGroups,
     }

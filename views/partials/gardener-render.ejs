@@ -312,6 +312,7 @@
         if (c.reflection_text) html += `<div style="margin-top:0.3rem">${esc(c.reflection_text)}</div>`;
         if (c.talked_about)    html += `<div style="margin-top:0.3rem"><strong>Talked about:</strong> ${esc(c.talked_about)}</div>`;
         if (c.how_it_felt)     html += `<div><strong>How it felt:</strong> ${esc(c.how_it_felt)}</div>`;
+        if (c.ease_rating)     html += `<div><strong>Ease of recording:</strong> ${esc(c.ease_rating)} / 10</div>`;
         if (c.takeaway)        html += `<div><strong>Takeaway:</strong> ${esc(c.takeaway)}</div>`;
         html += `</div>`;
       }

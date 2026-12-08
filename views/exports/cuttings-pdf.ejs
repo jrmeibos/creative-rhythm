@@ -221,7 +221,7 @@
             <article class="cutting-card">
               <% populatedFields.forEach(function (p, fi) { %>
                 <p class="entry-prompt<%= fi > 0 ? ' entry-prompt--subsequent' : '' %>"><%= p.label %></p>
-                <p class="entry-text"><%= entry[p.key] %></p>
+                <p class="entry-text"><%= cuttingValue(p, entry[p.key]) %></p>
               <% }); %>
             </article>
           <% }); %>

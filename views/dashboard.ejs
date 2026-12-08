@@ -1065,6 +1065,7 @@
             if (saveBtn)  saveBtn.disabled = false;
             if (clearText) {
               form.querySelectorAll('textarea[data-cutting-key]').forEach(t => { t.value = ''; });
+              if (window.clearCuttingScales) window.clearCuttingScales(form);
               // Drop any staged video too, so a cancelled entry doesn't silently
               // attach its upload to the next one. Container-scoped — the upload
               // block sits in the empty box, not the form.
@@ -1093,6 +1094,11 @@
               payload[t.dataset.cuttingKey] = v;
               if (v) anyFilled = true;
             });
+            // Scale answers (e.g. how easy it was to record) count as content
+            // on their own — a rating with no notes is still a logged day.
+            if (window.readCuttingScales && window.readCuttingScales(form, payload)) {
+              anyFilled = true;
+            }
             // An attached video is content on its own — save even with no notes.
             // Queried from the container, not the form: when the empty box is
             // showing, the upload block (and this field) lives up there.
@@ -1244,6 +1250,7 @@
     </main>
   </div>
 
+  <script src="/js/cutting-scale.js"></script>
   <script src="/js/dashboard-cards.js"></script>
   <script>
     document.querySelectorAll('.season-card').forEach(card => {

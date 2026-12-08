@@ -202,7 +202,7 @@
                       <% populatedFields.forEach(function (p) { %>
                         <div class="cutting-field">
                           <p class="cutting-field-label"><%= p.label %></p>
-                          <p class="cutting-text"><%= c[p.key] %></p>
+                          <p class="cutting-text"><%= cuttingValue(p, c[p.key]) %></p>
                         </div>
                       <% }); %>
                       <% if (tending && c.tending_reflection) { %>

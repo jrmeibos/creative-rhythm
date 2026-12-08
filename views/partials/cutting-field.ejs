@@ -1,0 +1,58 @@
+<%#
+  One field of the "log a recording" form. Shared by the three places a
+  recording can be logged — the dashboard day-view, the calendar backdating
+  form, and the "log a missing recording" modal on /tending — so a new prompt
+  in lib/cutting-prompts.js appears in all three at once.
+
+  Locals expected:
+    p             — one CUTTING_PROMPTS entry
+    idPrefix      — unique per form instance (ids and radio `name`s are built
+                    from it, and more than one form can be in the DOM at once)
+    textareaClass — extra class the host form's save handler selects on
+                    (e.g. 'cal-backdate-textarea'); '' when it selects on
+                    [data-cutting-key] instead
+
+  Save handlers read free-text answers from textarea[data-cutting-key] and
+  scale answers via window.readCuttingScales (public/js/cutting-scale.js).
+%>
+<div class="recording-reflect-field">
+  <% if (p.type === 'scale') { %>
+    <%# No `for` — the control is a radiogroup, not a single input, so the
+        question is wired up with aria-labelledby instead. %>
+    <span class="recording-reflect-q" id="<%= idPrefix %><%= p.key %>-label"><%= p.label %></span>
+    <% if (p.help) { %><p class="recording-reflect-help"><%= p.help %></p><% } %>
+    <div class="recording-scale"
+         data-cutting-scale
+         data-cutting-key="<%= p.key %>">
+      <div class="recording-scale-row"
+           role="radiogroup"
+           aria-labelledby="<%= idPrefix %><%= p.key %>-label">
+        <% for (let n = p.min; n <= p.max; n++) { %>
+          <label class="recording-scale-opt">
+            <input type="radio"
+                   name="<%= idPrefix %><%= p.key %>"
+                   value="<%= n %>"
+                   class="recording-scale-input">
+            <span class="recording-scale-num"><%= n %></span>
+          </label>
+        <% } %>
+      </div>
+      <div class="recording-scale-ends">
+        <span class="recording-scale-end"><%= p.min %> — <%= p.minLabel %></span>
+        <span class="recording-scale-end"><%= p.max %> — <%= p.maxLabel %></span>
+      </div>
+      <%# The question is optional like every other one, and a radio group has
+          no way back to "unanswered" once touched. Wired up in cutting-scale.js. %>
+      <button type="button" class="recording-scale-clear" data-cutting-scale-clear hidden>
+        Clear
+      </button>
+    </div>
+  <% } else { %>
+    <label class="recording-reflect-q" for="<%= idPrefix %><%= p.key %>"><%= p.label %></label>
+    <% if (p.help) { %><p class="recording-reflect-help"><%= p.help %></p><% } %>
+    <textarea id="<%= idPrefix %><%= p.key %>"
+              class="recording-reflect-textarea<%= textareaClass ? ' ' + textareaClass : '' %>"
+              data-cutting-key="<%= p.key %>"
+              rows="3"></textarea>
+  <% } %>
+</div>

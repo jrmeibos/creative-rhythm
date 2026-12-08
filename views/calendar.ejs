@@ -196,17 +196,14 @@
                    id="cal-backdate-form-<%= w.weekStart %>"
                    data-week="<%= w.weekStart %>">
                 <p class="cal-backdate-form-for">Logging for <span class="cal-backdate-form-date"></span></p>
+                <%# idPrefix carries the week so ids and radio names stay unique
+                    across the per-week backdating forms. %>
                 <% cuttingPrompts.forEach(function (p) { %>
-                  <div class="recording-reflect-field">
-                    <label class="recording-reflect-q"><%= p.label %></label>
-                    <% if (p.help) { %>
-                      <p class="recording-reflect-help"><%= p.help %></p>
-                    <% } %>
-                    <textarea
-                      class="recording-reflect-textarea cal-backdate-textarea"
-                      data-cutting-key="<%= p.key %>"
-                      rows="3"></textarea>
-                  </div>
+                  <%- include('partials/cutting-field', {
+                        p,
+                        idPrefix: 'cal-' + w.weekStart + '-',
+                        textareaClass: 'cal-backdate-textarea'
+                      }) %>
                 <% }); %>
                 <div class="recording-reflect-actions">
                   <button type="button" class="recording-card-btn cal-backdate-save">Save</button>
@@ -307,6 +304,7 @@
     </main>
   </div>
 
+  <script src="/js/cutting-scale.js"></script>
   <script src="/js/dashboard-cards.js"></script>
   <script src="/js/calendar.js"></script>
 
