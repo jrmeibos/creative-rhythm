@@ -491,6 +491,36 @@ db.exec(`
     db.exec("ALTER TABLE users ADD COLUMN enrollment_tier TEXT");
     console.log('✓ Migrated: added enrollment_tier column');
   }
+  // ── Membership (recurring billing) ──────────────────────────────────────
+  // The tier someone holds lives in enrollment_tier above; these four track
+  // the Stripe side of it. Deliberately NOT storing the price: a founding
+  // member's amount lives on their Stripe subscription, and a second copy
+  // here would be a second source of truth that can drift — exactly the kind
+  // of drift that would break the founding-rate promise.
+  //
+  // membership_status mirrors Stripe's subscription status, narrowed to what
+  // we act on: 'active' | 'past_due' | 'canceled' | NULL (never subscribed).
+  // Access is granted on 'active' and kept through 'past_due' so a failed
+  // card doesn't lock someone out mid-dunning.
+  if (!userCols.includes('stripe_customer_id')) {
+    db.exec("ALTER TABLE users ADD COLUMN stripe_customer_id TEXT");
+    console.log('✓ Migrated: added stripe_customer_id to users');
+  }
+  if (!userCols.includes('stripe_subscription_id')) {
+    db.exec("ALTER TABLE users ADD COLUMN stripe_subscription_id TEXT");
+    console.log('✓ Migrated: added stripe_subscription_id to users');
+  }
+  if (!userCols.includes('membership_status')) {
+    db.exec("ALTER TABLE users ADD COLUMN membership_status TEXT");
+    console.log('✓ Migrated: added membership_status to users');
+  }
+  // Unix seconds, from the subscription's current_period_end. Drives "your
+  // membership runs until …" after a cancellation — Stripe keeps someone
+  // active until the end of a period they've already paid for.
+  if (!userCols.includes('membership_period_end')) {
+    db.exec("ALTER TABLE users ADD COLUMN membership_period_end INTEGER");
+    console.log('✓ Migrated: added membership_period_end to users');
+  }
   // Private admin notes — a freeform, admin-only memo per gardener (e.g.
   // "prefers gentle accountability"). NEVER surfaced to students; only read
   // back into the admin edit dialog. NULL/empty = no note.
@@ -2024,7 +2054,7 @@ module.exports = {
   },
 
   getUserById(id) {
-    return db.prepare('SELECT id, name, email, role, avatar_initial, current_season, profile_photo, course_start_date, course_length_weeks, enrollment_tier, community_goals_public, challenge_payment_status, cohort_id, continuation_choice FROM users WHERE id = ?').get(id);
+    return db.prepare('SELECT id, name, email, role, avatar_initial, current_season, profile_photo, course_start_date, course_length_weeks, enrollment_tier, community_goals_public, challenge_payment_status, cohort_id, continuation_choice, stripe_customer_id, stripe_subscription_id, membership_status, membership_period_end FROM users WHERE id = ?').get(id);
   },
 
   // ─── Per-user course start date ───────────────────────────────────────────
@@ -2227,13 +2257,17 @@ module.exports = {
 
   // How many people hold each membership tier, for the capped tier's
   // "N spots open" line on /upgrade. Keyed by tier id (see lib/stripe.js).
-  // When recurring billing lands this needs an "and still active" filter —
-  // a lapsed member frees their seat.
+  //
+  // Only LIVE memberships occupy a seat. 'past_due' still counts — they're
+  // mid-dunning, not gone, and Julia still owes them the call. A cancelled
+  // member frees their seat, which is the behaviour the cap needs: three
+  // standing hours a month, not three names ever recorded.
   countMembershipsByTier() {
     const rows = db.prepare(
       `SELECT enrollment_tier AS tier, COUNT(*) AS n
          FROM users
         WHERE enrollment_tier IS NOT NULL
+          AND membership_status IN ('active', 'past_due')
         GROUP BY enrollment_tier`
     ).all();
     const out = {};
@@ -2303,6 +2337,55 @@ module.exports = {
     return db.prepare(
       'UPDATE users SET enrollment_tier = ? WHERE id = ?'
     ).run(t, userId);
+  },
+
+  // ── Membership (recurring billing) ──────────────────────────────────────
+
+  // Stripe's customer id, set the first time someone checks out. Kept even
+  // after they cancel, so a returning member reuses the same customer (and
+  // keeps their invoice history) rather than accumulating duplicates.
+  setStripeCustomerId(userId, customerId) {
+    return db.prepare('UPDATE users SET stripe_customer_id = ? WHERE id = ?')
+      .run(customerId || null, userId);
+  },
+
+  getUserByStripeCustomerId(customerId) {
+    if (!customerId) return null;
+    return db.prepare('SELECT * FROM users WHERE stripe_customer_id = ?').get(customerId) || null;
+  },
+
+  getUserByStripeSubscriptionId(subId) {
+    if (!subId) return null;
+    return db.prepare('SELECT * FROM users WHERE stripe_subscription_id = ?').get(subId) || null;
+  },
+
+  // The whole membership state in one write, so status / tier / period-end
+  // can never land half-applied. Called from the webhook inside its existing
+  // transaction. Pass undefined for anything you don't mean to change.
+  setMembership(userId, { status, tier, subscriptionId, periodEnd } = {}) {
+    const sets = [];
+    const vals = [];
+    if (status !== undefined) {
+      const allowed = ['active', 'past_due', 'canceled'];
+      sets.push('membership_status = ?');
+      vals.push(allowed.includes(status) ? status : null);
+    }
+    if (tier !== undefined) {
+      const allowed = ['solo', 'community', 'coaching'];
+      sets.push('enrollment_tier = ?');
+      vals.push(allowed.includes(tier) ? tier : null);
+    }
+    if (subscriptionId !== undefined) {
+      sets.push('stripe_subscription_id = ?');
+      vals.push(subscriptionId || null);
+    }
+    if (periodEnd !== undefined) {
+      sets.push('membership_period_end = ?');
+      vals.push(Number.isFinite(periodEnd) ? periodEnd : null);
+    }
+    if (!sets.length) return null;
+    vals.push(userId);
+    return db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...vals);
   },
 
   // Private admin note per gardener. Stored as-is (trimmed); empty string is

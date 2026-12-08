@@ -178,6 +178,10 @@
 
         <div class="up-actions">
           <button type="button" class="up-btn up-btn--primary" id="up-continue-btn" disabled>Continue →</button>
+          <%# Errors from starting a membership checkout surface here, on step
+              one — the Stripe-hosted page is a redirect away, so there's no
+              step two to put them on. %>
+          <p class="up-error" id="up-tier-error" hidden></p>
         </div>
       </section>
 
@@ -267,6 +271,40 @@
       }
       const tier = TIERS.find(function (t) { return t.id === selectedTierId; });
       if (!tier) return;
+
+      // Monthly memberships go to Stripe Checkout — a hosted page, so this is
+      // a redirect rather than a step-two form. Checkout handles card
+      // authentication, VAT collection and failed renewals for us. The
+      // Elements flow below stays for any future one-off product.
+      if (tier.interval) {
+        const errEl = document.getElementById('up-tier-error');
+        const btn   = document.getElementById('up-continue-btn');
+        errEl.hidden = true;
+        btn.disabled = true;
+        btn.textContent = 'Taking you to checkout…';
+        try {
+          const res = await fetch('/api/membership/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tier: tier.id }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.url) {
+            errEl.textContent = data.error || 'Could not start checkout.';
+            errEl.hidden = false;
+            btn.disabled = false;
+            btn.textContent = 'Continue →';
+            return;
+          }
+          window.location.href = data.url;
+        } catch (err) {
+          errEl.textContent = 'Network error. Please try again.';
+          errEl.hidden = false;
+          btn.disabled = false;
+          btn.textContent = 'Continue →';
+        }
+        return;
+      }
 
       // Fill the summary panel
       document.getElementById('up-summary-tier-name').textContent = tier.name;

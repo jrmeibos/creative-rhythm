@@ -386,6 +386,42 @@
           for commit "Merge Account page into Profile") is drop-in. %>
 
       <!-- ── Privacy ───────────────────────────────────────────────────────── -->
+      <%# Membership. Only shown once someone has actually subscribed —
+          everyone else sees nothing rather than an invitation to buy, since
+          /upgrade is where that conversation belongs. "Manage" hands off to
+          Stripe's billing portal: cancel, update a card, download invoices. %>
+      <% if (locals.membership && membership.status) { %>
+        <section class="dash-section">
+          <div class="dash-section-header">
+            <h2 class="dash-section-title">Membership</h2>
+          </div>
+          <div class="acct-card">
+            <p class="acct-section-subtitle">
+              <% if (membership.status === 'canceled') { %>
+                Your <strong><%= membership.tierName || 'membership' %></strong> membership has ended.<% if (membership.renewsLabel) { %>
+                Your access runs until <%= membership.renewsLabel %>.<% } %>
+                You can rejoin any time from the <a href="/upgrade">membership page</a>.
+              <% } else { %>
+                You're on <strong><%= membership.tierName || 'a membership' %></strong><% if (membership.priceLabel) { %>,
+                at <%= membership.priceLabel %> per month<% } %>.
+                <% if (membership.status === 'past_due') { %>
+                  We couldn't take your last payment — updating your card will sort it out.
+                <% } else if (membership.renewsLabel) { %>
+                  Renews <%= membership.renewsLabel %>.
+                <% } %>
+              <% } %>
+            </p>
+            <% if (membership.canManage) { %>
+              <a href="/membership/manage" class="btn-secondary">Manage membership</a>
+              <p class="acct-section-subtitle" style="margin-top:0.75rem">
+                Cancel, update your card, or download invoices. Your recordings
+                stay yours to read either way.
+              </p>
+            <% } %>
+          </div>
+        </section>
+      <% } %>
+
       <section class="dash-section">
         <div class="dash-section-header">
           <h2 class="dash-section-title">Privacy</h2>

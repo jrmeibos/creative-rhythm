@@ -1345,6 +1345,7 @@ app.get('/upgrade', (req, res) => {
       // "month" → "per month" under the figure. Every tier is monthly today;
       // kept per-tier so adding an annual option is a data change, not a
       // template change.
+      interval:           t.interval || null,
       intervalLabel:      t.interval ? `per ${t.interval}` : 'one-time',
       originalPriceLabel: t.originalPriceCents ? STRIPE.formatPrice(t.originalPriceCents) : null,
       savingsLabel:       t.originalPriceCents
@@ -1422,15 +1423,13 @@ app.post('/api/checkout/create-payment-intent', requireAuth, async (req, res) =>
   const tier = STRIPE.findTier(tierId);
   if (!tier) return res.status(400).json({ error: 'Please choose a tier before continuing.' });
 
-  // SAFETY RAIL. The tiers became monthly memberships in Dec 2026, but this
-  // endpoint still creates a ONE-TIME PaymentIntent — recurring billing isn't
-  // built yet. Charging $39 once for something the page calls "per month"
-  // would be taking someone's money under the wrong terms, so refuse until
-  // Stripe Subscriptions are wired up. Remove this block as part of that work.
+  // Recurring tiers go through Checkout in subscription mode, not this
+  // one-time PaymentIntent path — see POST /api/membership/checkout. Every
+  // tier is monthly today, so in practice this endpoint is dormant; it stays
+  // for any future one-off product.
   if (tier.interval) {
-    console.warn('[stripe] blocked one-time checkout for recurring tier:', tier.id);
-    return res.status(503).json({
-      error: 'Memberships aren\'t open for self-serve checkout yet. Reach out to Julia and she\'ll get you set up.',
+    return res.status(400).json({
+      error: 'That tier is a monthly membership — use the membership checkout.',
     });
   }
 
@@ -1449,6 +1448,180 @@ app.post('/api/checkout/create-payment-intent', requireAuth, async (req, res) =>
     res.status(500).json({ error: 'Could not start checkout. Try again in a moment.' });
   }
 });
+
+// ─── Membership checkout (recurring) ───────────────────────────────────────
+// Monthly memberships go through Stripe Checkout in subscription mode.
+// Access is granted by the webhook, never here — this route only starts the
+// session. A student who abandons Checkout has changed nothing.
+
+// Who's allowed to buy a membership. The challenge is the gateway: you build
+// the practice first, then the garden opens. Returns an error string, or null
+// if they're clear to check out.
+function membershipBlockReason(user) {
+  if (!user) return 'Please sign in first.';
+  if (user.role === 'admin') return 'Admins already have full access.';
+  const paidChallenge = user.challenge_payment_status === 'paid'
+    || user.challenge_payment_status === 'refunded';
+  if (!paidChallenge) {
+    return 'The 3-week challenge comes first — that\'s where the practice gets built.';
+  }
+  if (user.membership_status === 'active' || user.membership_status === 'past_due') {
+    return 'You already have a membership. You can manage it from your profile.';
+  }
+  return null;
+}
+
+app.post('/api/membership/checkout', requireAuth, async (req, res) => {
+  // Eligibility is checked BEFORE Stripe's own availability on purpose.
+  // Someone who hasn't done the challenge should hear "the challenge comes
+  // first" — true, and something they can act on — rather than "payments
+  // aren't configured", which implies they'd otherwise be able to buy.
+  // Re-read: the session copy can be stale if admin changed something.
+  const user = db.getUserById(req.session.user.id);
+  if (!user) return res.status(404).json({ error: 'User not found.' });
+
+  const blocked = membershipBlockReason(user);
+  if (blocked) return res.status(403).json({ error: blocked });
+
+  const tier = STRIPE.findTier(String((req.body && req.body.tier) || ''));
+  if (!tier || !tier.interval) {
+    return res.status(400).json({ error: 'Please choose a membership before continuing.' });
+  }
+
+  // Seat cap, re-checked server-side. The count on /upgrade is a render-time
+  // snapshot; without this, two people clicking at the same moment both get
+  // the last "Grow With Me" spot — and that's a promise about Julia's
+  // calendar that can't be un-made. Still a small race (two requests between
+  // this check and their webhooks), but it closes the wide one, and at a cap
+  // of 3 the remainder is manageable by hand.
+  if (tier.seatCap) {
+    const taken = db.countMembershipsByTier()[tier.id] || 0;
+    if (taken >= tier.seatCap) {
+      return res.status(409).json({
+        error: `${tier.name} is full right now. Reach out to Julia to join the waitlist.`,
+      });
+    }
+  }
+
+  // Everything above answers "may this person buy this?" — questions whose
+  // answers are true regardless of our payment plumbing, and worth telling
+  // someone plainly. Only now do we ask whether we can actually take money.
+  if (!STRIPE.isConfigured()) {
+    return res.status(503).json({ error: 'Payments are not configured yet.' });
+  }
+  if (!STRIPE.priceIdFor(tier.id)) {
+    console.error('[stripe] no price id configured for tier', tier.id, '— mode:', STRIPE.getMode());
+    return res.status(503).json({ error: 'That membership isn\'t set up yet. Reach out to Julia.' });
+  }
+
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  try {
+    const session = await STRIPE.createMembershipCheckoutSession({
+      userId:     user.id,
+      userEmail:  user.email,
+      tierId:     tier.id,
+      customerId: user.stripe_customer_id || null,
+      successUrl: `${baseUrl}/membership/return?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl:  `${baseUrl}/upgrade`,
+    });
+    res.json({ ok: true, url: session.url });
+  } catch (err) {
+    console.error('[stripe] membership checkout failed:', err.message);
+    res.status(500).json({ error: 'Could not start checkout. Try again in a moment.' });
+  }
+});
+
+// Where Checkout sends someone after paying. The webhook is what actually
+// grants access; this route reads the session so the page can say something
+// true immediately instead of racing it. If the webhook hasn't landed yet we
+// apply the same writes here — both paths are idempotent.
+app.get('/membership/return', requireAuth, async (req, res) => {
+  const sessionId = String(req.query.session_id || '');
+  if (!STRIPE.isConfigured() || !sessionId) return res.redirect('/dashboard');
+  try {
+    const session = await STRIPE.retrieveCheckoutSession(sessionId);
+    const paid = session.payment_status === 'paid' || session.status === 'complete';
+    const userId = parseInt((session.metadata && session.metadata.user_id) || '', 10);
+    // Only ever act on our own session, for the signed-in user.
+    if (paid && userId === req.session.user.id) {
+      applyMembershipFromSubscription(userId, session.subscription, session.customer,
+        (session.metadata && session.metadata.tier) || null);
+    }
+  } catch (err) {
+    console.error('[stripe] membership return lookup failed:', err.message);
+  }
+  res.redirect('/dashboard?joined=1');
+});
+
+// Billing portal — cancel, update card, invoices. Stripe hosts it; plan
+// switching is disabled in the Dashboard config so nobody can move tiers
+// there and lose their founding rate.
+app.get('/membership/manage', requireAuth, async (req, res) => {
+  if (!STRIPE.isConfigured()) return res.redirect('/profile');
+  const user = db.getUserById(req.session.user.id);
+  if (!user || !user.stripe_customer_id) return res.redirect('/profile');
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  try {
+    const portal = await STRIPE.createBillingPortalSession(
+      user.stripe_customer_id, `${baseUrl}/profile`);
+    res.redirect(303, portal.url);
+  } catch (err) {
+    console.error('[stripe] billing portal failed:', err.message);
+    res.redirect('/profile');
+  }
+});
+
+// Write a subscription's state onto the user. Shared by the webhook and the
+// post-Checkout return so the two can't disagree, and safe to run twice.
+//
+// `subscription` may be an id string or an expanded object — Checkout gives
+// us one, the webhook the other.
+function applyMembershipFromSubscription(userId, subscription, customerId, fallbackTier) {
+  const sub = (subscription && typeof subscription === 'object') ? subscription : null;
+  const subId = sub ? sub.id : (typeof subscription === 'string' ? subscription : null);
+
+  // Tier comes from the Price on the subscription where we have it — that's
+  // the authoritative answer — falling back to the metadata we stamped.
+  let tier = fallbackTier || null;
+  const priceId = sub && sub.items && sub.items.data && sub.items.data[0]
+    && sub.items.data[0].price && sub.items.data[0].price.id;
+  const fromPrice = STRIPE.tierIdForPriceId(priceId);
+  if (fromPrice) tier = fromPrice;
+
+  // Stripe's status vocabulary is wider than ours. 'trialing' counts as
+  // active; anything unpaid or abandoned reads as canceled.
+  let status = 'active';
+  if (sub && sub.status) {
+    status = ({
+      active: 'active', trialing: 'active',
+      past_due: 'past_due',
+      canceled: 'canceled', unpaid: 'canceled', incomplete_expired: 'canceled',
+      incomplete: 'past_due', paused: 'canceled',
+    })[sub.status] || 'canceled';
+  }
+
+  if (customerId) db.setStripeCustomerId(userId, customerId);
+  db.setMembership(userId, {
+    status,
+    tier:           tier || undefined,
+    subscriptionId: subId || undefined,
+    periodEnd:      sub && sub.current_period_end ? sub.current_period_end : undefined,
+  });
+
+  // Access itself still rides on course_length_weeks, which is what every
+  // season gate already reads. Grant on a live membership; drop back to the
+  // 3-week challenge view when it ends.
+  const live = status === 'active' || status === 'past_due';
+  const user = db.getUserById(userId);
+  if (user) {
+    if (live && (user.course_length_weeks || 3) < 12) {
+      db.setUserCourseLengthWeeks(userId, 12);
+    } else if (!live && (user.course_length_weeks || 3) >= 12) {
+      db.setUserCourseLengthWeeks(userId, 3);
+    }
+  }
+  console.log(`[stripe] membership ${status} for user ${userId} [${tier || 'no-tier'}]`);
+}
 
 // Stripe posts here on payment_intent.succeeded (and other events). No
 // session — the request comes from Stripe's servers, authenticated by the
@@ -1517,6 +1690,63 @@ app.post('/webhooks/stripe', async (req, res) => {
           }
         }
       }
+    } else if (event.type === 'checkout.session.completed') {
+      // Membership bought. The session carries our metadata; the subscription
+      // is usually just an id here, so fetch it for the price + period end.
+      const s = event.data.object;
+      const userId = parseInt((s.metadata && s.metadata.user_id) || '', 10);
+      if (s.mode === 'subscription' && Number.isFinite(userId)) {
+        // s.subscription is just an id here, and we deliberately don't fetch
+        // the full object: we're inside a BEGIN/COMMIT and an await would
+        // split the transaction. Recording the id + tier is enough to grant
+        // access now; customer.subscription.updated arrives moments later
+        // with the price and period end, and is idempotent.
+        applyMembershipFromSubscription(userId, s.subscription, s.customer,
+          (s.metadata && s.metadata.tier) || null);
+      }
+
+    } else if (event.type === 'customer.subscription.updated'
+            || event.type === 'customer.subscription.deleted') {
+      // The authoritative view of a membership: status changes, renewals,
+      // cancellations, and the period end that says how long paid-up access
+      // runs. Find the user by metadata first, then by the ids we stored.
+      const sub = event.data.object;
+      let userId = parseInt((sub.metadata && sub.metadata.user_id) || '', 10);
+      if (!Number.isFinite(userId)) {
+        const bySub = db.getUserByStripeSubscriptionId(sub.id)
+          || db.getUserByStripeCustomerId(sub.customer);
+        if (bySub) userId = bySub.id;
+      }
+      if (Number.isFinite(userId)) {
+        // A deletion is terminal whatever the object says.
+        const effective = event.type === 'customer.subscription.deleted'
+          ? Object.assign({}, sub, { status: 'canceled' })
+          : sub;
+        applyMembershipFromSubscription(userId, effective, sub.customer, null);
+      } else {
+        console.warn('[stripe] subscription event for unknown user:', sub.id);
+      }
+
+    } else if (event.type === 'invoice.payment_failed') {
+      // Dunning has started. Mark it but DON'T revoke — Stripe will retry for
+      // days, and locking someone out over a expired card is both unkind and
+      // usually wrong. subscription.updated carries the final word.
+      const inv = event.data.object;
+      const user = db.getUserByStripeCustomerId(inv.customer);
+      if (user) {
+        db.setMembership(user.id, { status: 'past_due' });
+        console.log(`[stripe] payment failed for user ${user.id} — marked past_due, access kept`);
+      }
+
+    } else if (event.type === 'invoice.paid') {
+      // A renewal landed (or a retry succeeded). Clear any past_due state.
+      const inv = event.data.object;
+      const user = db.getUserByStripeCustomerId(inv.customer);
+      if (user && user.membership_status === 'past_due') {
+        db.setMembership(user.id, { status: 'active' });
+        console.log(`[stripe] renewal paid for user ${user.id} — back to active`);
+      }
+
     } else {
       // Other event types are ignored for now — we still 200 so Stripe stops
       // retrying, and the id is stored in stripe_events so we never process
@@ -3123,10 +3353,34 @@ app.post('/api/onboarding/complete', requireAuth, (req, res) => {
 
 app.get('/profile', requireAuth, (req, res) => {
   const profile = db.getUserFullProfile(req.session.user.id);
+
+  // Membership block — only built for someone who actually has one, so the
+  // profile stays quiet for everyone else. The price shown is the tier's
+  // current list price, which is right for a new member but WRONG for a
+  // founding member after a price rise: their real amount lives on their
+  // Stripe subscription. Read it from Stripe before showing a figure to a
+  // grandfathered member; until the first price rise there's no difference.
+  const u = db.getUserById(req.session.user.id);
+  let membership = null;
+  if (u && u.membership_status) {
+    const tier = u.enrollment_tier ? STRIPE.findTier(u.enrollment_tier) : null;
+    membership = {
+      status:     u.membership_status,
+      tierName:   tier ? tier.name : null,
+      priceLabel: tier ? STRIPE.formatPrice(tier.priceCents) : null,
+      renewsLabel: u.membership_period_end
+        ? new Date(u.membership_period_end * 1000)
+            .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+        : null,
+      canManage: !!(u.stripe_customer_id && STRIPE.isConfigured()),
+    };
+  }
+
   res.render('profile', {
     title: 'My Profile',
     page: 'profile',
     profile,
+    membership,
     timezones: TIMEZONES
   });
 });
