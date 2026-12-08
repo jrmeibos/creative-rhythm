@@ -342,6 +342,19 @@
   color: #6b5610;
 }
 
+/* Founding-rate line, sitting just above the price cards so it's read with
+   them. Quiet: it's a promise being made, not a pitch. */
+.up-founding-note {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 300;
+  line-height: 1.55;
+  color: rgba(16, 15, 16, 0.6);
+  text-align: center;
+  max-width: 34rem;
+  margin: 0 auto 1.5rem;
+}
+
 /* Seat count on a capped tier. Understated on purpose — it's a fact about
    Julia's calendar, not a countdown. The --full variant drops the accent so a
    sold-out card reads as closed rather than urgent. */
