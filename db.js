@@ -2169,12 +2169,19 @@ module.exports = {
     const endD = new Date(startD);
     endD.setDate(endD.getDate() + totalDays - 1);
     const endStr = endD.toISOString().split('T')[0];
+    // No lower bound on purpose: someone who signs up early and starts
+    // recording before the cohort's start date gets those days counted
+    // (Julia's call). The upper bound stays — recordings after the challenge
+    // has ended aren't part of it.
     const row = db.prepare(
       `SELECT COUNT(DISTINCT recorded_date) AS days
          FROM cuttings
-        WHERE user_id = ? AND recorded_date >= ? AND recorded_date <= ?`
-    ).get(user.id, start, endStr);
-    const daysRecorded = (row && row.days) || 0;
+        WHERE user_id = ? AND recorded_date <= ?`
+    ).get(user.id, endStr);
+    // Capped at the challenge length so the tracker never reads "24 of 21".
+    // Only ever lowers a number that already cleared the threshold, so it
+    // can't change whether someone qualifies.
+    const daysRecorded = Math.min((row && row.days) || 0, totalDays);
     const feedbackSubmitted = this.hasTrialClosingBeenSubmittedByUser(user.id);
     return {
       totalDays,

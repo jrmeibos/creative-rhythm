@@ -76,15 +76,18 @@
     <% } %>
   <% } %>
 
-  <%# Before the cohort's start date the practice is already open, but these
-      days don't count toward the 21 (getChallengeCompletion filters to
-      recorded_date >= course_start). Say so plainly here, so a "0 of 21" on the
-      tracker below never reads as the app having lost someone's early work. %>
+  <%# Before the cohort's start date the practice is already open, and early
+      days DO count toward the challenge total (getChallengeCompletion has no
+      lower bound). Say so — it's the encouraging news, and it explains why the
+      tracker below moves on a day that isn't part of the course yet. %>
   <% if (dayview.isPreStart) { %>
     <p class="dayview-prestart-note">
       We start <%= dayview.courseStartLabel %> — but you're welcome to begin recording now.
-      Anything you log before then is saved and yours to keep<% if (dayview.challengeDayCount) { %>;
-      it just won't count toward your <%= dayview.challengeDayCount %> days<% } %>.
+      <% if (dayview.challengeDayCount) { %>
+        Anything you log before then counts toward your <%= dayview.challengeDayCount %> days.
+      <% } else { %>
+        Anything you log before then is saved and yours to keep.
+      <% } %>
     </p>
   <% } %>
 
