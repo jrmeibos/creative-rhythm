@@ -76,6 +76,18 @@
     <% } %>
   <% } %>
 
+  <%# Before the cohort's start date the practice is already open, but these
+      days don't count toward the 21 (getChallengeCompletion filters to
+      recorded_date >= course_start). Say so plainly here, so a "0 of 21" on the
+      tracker below never reads as the app having lost someone's early work. %>
+  <% if (dayview.isPreStart) { %>
+    <p class="dayview-prestart-note">
+      We start <%= dayview.courseStartLabel %> — but you're welcome to begin recording now.
+      Anything you log before then is saved and yours to keep<% if (dayview.challengeDayCount) { %>;
+      it just won't count toward your <%= dayview.challengeDayCount %> days<% } %>.
+    </p>
+  <% } %>
+
   <%# Shared "How to do the daily recording" toggle markup. Rendered inside each
       CTA row (to the right of the record button) so only one instance is ever
       in the DOM at a time — ids stay unique. The iframe is lazy-loaded

@@ -576,6 +576,21 @@
           margin: 0;
           white-space: pre-wrap;
         }
+        /* "You're early" note, shown only before the cohort's start date.
+           Quiet and reassuring rather than a warning — recording early is a
+           good thing, it just doesn't count toward the 21. */
+        .dayview-prestart-note {
+          font-family: var(--font-body);
+          font-size: 0.85rem;
+          font-weight: 300;
+          line-height: 1.55;
+          color: rgba(16, 15, 16, 0.6);
+          background: rgba(230, 235, 224, 0.55);
+          border-left: 2px solid var(--color-understory);
+          border-radius: 0 8px 8px 0;
+          padding: 0.7rem 0.9rem;
+          margin: 1rem 0 0;
+        }
         /* Empty "slot" for a day with no recording yet — a dashed placeholder
            that reads as fillable and disappears once a cutting is added. */
         .dayview-empty-box {

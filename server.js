@@ -799,17 +799,40 @@ function buildDayviewPayload(user, rawDay, courseStart) {
   let viewed = today;
   const raw = typeof rawDay === 'string' ? rawDay.trim() : '';
   if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    if (courseStart && raw < courseStart) viewed = courseStart;
-    else if (raw > today)                 viewed = today;
-    else                                  viewed = raw;
+    // Floor is the course start, but never clamp FORWARD past today: before the
+    // start date that landed the view on a future day, whose save the POST
+    // route rightly rejects as "recorded_date is in the future".
+    const floor = (courseStart && courseStart <= today) ? courseStart : null;
+    if (floor && raw < floor) viewed = floor;
+    else if (raw > today)     viewed = today;
+    else                      viewed = raw;
   }
 
   const dayInfo            = getCourseDayForDate(user, viewed, courseStart);
+
+  // Before the start date there is no course day yet, but the practice is
+  // already open — someone can log a recording today and keep it (see POST
+  // /dashboard/cutting). So preview Week 1's season rather than dropping the
+  // season row, the "about" toggle and the daily topic, which are exactly what
+  // an eager first-timer wants on the day they sign up. Week 1 is Winter on
+  // both the 3-week and 12-week tracks.
+  const isPreStart = !!courseStart && viewed < courseStart;
+
   // Past the 12-week curriculum getCurricularSeason() is null. Fall back to the
   // student's chosen season so the day-view keeps reflecting their current
   // focus (learner-chooses evergreen mode) rather than dropping the season row.
   // Weeks 1-12 keep the curricular season exactly as before.
-  const viewedSeason       = dayInfo.season || user.current_season || null;
+  let viewedSeason = dayInfo.season;
+  let dayInSeason  = dayInfo.dayInSeason;
+  if (!viewedSeason && isPreStart) {
+    viewedSeason = getCurricularSeason(1);
+    // Days until the start date — a negative index, which getDailyPrompt
+    // normalises into the pool. Using it (rather than a fixed 0) means the
+    // topic still changes day to day while someone waits for the cohort.
+    dayInSeason = daysBetweenCivil(courseStart, viewed);
+  }
+  if (!viewedSeason) viewedSeason = user.current_season || null;
+
   const viewedSeasonLabel  = getCurricularSeasonLabel(viewedSeason);
   const viewedSeasonPrompt = getSeasonPrompt(viewedSeason);
   const dayCuttings        = db.getCuttingsForUserOnDate(user.id, viewed);
@@ -838,10 +861,25 @@ function buildDayviewPayload(user, rawDay, courseStart) {
     season:      viewedSeason,
     seasonLabel: viewedSeasonLabel,
     aboutText:   viewedSeasonPrompt ? viewedSeasonPrompt.aboutText : null,
-    topic:       getDailyPrompt(viewedSeason, dayInfo.dayInSeason),
+    topic:       getDailyPrompt(viewedSeason, dayInSeason),
     cuttings:    dayCuttings,
     prevDate,
-    nextDate
+    nextDate,
+    // Drives the "you're early" note. The label is the course start in the
+    // same wall-clock style as the day header ("January 5").
+    isPreStart,
+    courseStartLabel: isPreStart
+      ? new Date(courseStart + 'T00:00:00')
+          .toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+      : null,
+    // Day count for the note's "won't count toward your N days" clause, which
+    // only makes sense on the challenge track — that's the one with a
+    // day-count goal (the 18-of-21 tracker). Null on the 12-week track, where
+    // the note drops the clause rather than quoting a number nobody is
+    // counting.
+    challengeDayCount: (isPreStart && getCourseLengthWeeks(user) < 12)
+      ? getCourseLengthWeeks(user) * 7
+      : null
   };
 
   return { dayview, today };
