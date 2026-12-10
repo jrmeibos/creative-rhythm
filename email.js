@@ -418,4 +418,72 @@ Julia — The Creative's Garden`;
   }
 }
 
-module.exports = { sendPasswordResetEmail, sendAdminMilestoneEmail, sendDailyReminderEmail, sendWeeklyReminderEmail, sendCheckinEmail };
+// ─── Sequence emails (the cohort onboarding/challenge letter series) ────────
+// These are the long-form, letter-style emails from Julia that run across a
+// cohort's three weeks (welcome → kick-off → daily nudges → closing → thanks).
+// The CONTENT + scheduling live in lib/sequence-emails.js; this module owns
+// only the brand shell + the Resend transport, so every email in the app keeps
+// one consistent look and one send path.
+//
+// IMPORTANT: this transport sends whatever it's handed. The dark-by-default
+// master switch and the once-only milestone ledger are enforced UPSTREAM in
+// lib/sequence-emails.js — nothing here should be called except by that lib
+// (or an explicit admin "send me a test" action).
+
+// Wrap a block of inner HTML (already-rendered paragraphs/lists) in the brand
+// panel: pearl card, Georgia, the green badge up top, favicon at the foot.
+// Mirrors the visual treatment of the transactional emails above so the whole
+// inbox feels like one garden.
+function brandEmailShell({ subject, innerHtml }) {
+  return `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>${subject}</title></head>
+<body style="font-family: Georgia, serif; background: #FAFAFA; margin: 0; padding: 32px;">
+  <div style="max-width: 560px; margin: 0 auto; background: #F2EEE3; padding: 40px; border-radius: 8px;">
+    <div style="text-align: center; margin-bottom: 32px;">
+      <img src="https://www.creativesgarden.com/images/brand/email-badge-green.png"
+           alt="The Creative's Garden"
+           width="96" height="96"
+           style="display: inline-block; width: 96px; max-width: 96px; height: auto; border-radius: 50%;" />
+    </div>
+    <div style="color: #100F10; font-size: 16px; line-height: 1.7;">
+${innerHtml}
+    </div>
+    <p style="margin: 36px 0 0; text-align: center;">
+      <img src="https://www.creativesgarden.com/images/brand/Favicon_3.png"
+           alt="The Creative's Garden"
+           width="32" height="32"
+           style="display: inline-block; width: 32px; max-width: 32px; height: auto;" />
+    </p>
+  </div>
+</body>
+</html>`;
+}
+
+// Generic transport for a pre-built sequence email. Replies route to Julia so
+// "just hit reply" in the copy actually reaches her. Returns {ok, id} / {ok:false}.
+async function sendSequenceEmail(toEmail, { subject, html, text }) {
+  const fromAddress = process.env.EMAIL_FROM || 'hello@creativesgarden.com';
+  const replyTo     = process.env.EMAIL_REPLY_TO || process.env.ADMIN_EMAIL || 'julia@meibostouch.com';
+  try {
+    const client = getResend();
+    if (!client) {
+      console.warn('[email] RESEND_API_KEY not set — skipping sequence send');
+      return { ok: false, error: 'RESEND_API_KEY not set' };
+    }
+    const result = await client.emails.send({
+      from: `The Creative's Garden <${fromAddress}>`,
+      to: toEmail,
+      replyTo,
+      subject,
+      text,
+      html,
+    });
+    return { ok: true, id: result.data?.id };
+  } catch (err) {
+    console.error(`[email] Failed to send sequence email "${subject}" to ${toEmail}:`, err);
+    return { ok: false, error: err.message };
+  }
+}
+
+module.exports = { sendPasswordResetEmail, sendAdminMilestoneEmail, sendDailyReminderEmail, sendWeeklyReminderEmail, sendCheckinEmail, brandEmailShell, sendSequenceEmail };

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('partials/head') %>
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .se-back { display:inline-block; font-size:0.85rem; color:var(--color-bloem); text-decoration:none; margin-bottom:1rem; opacity:0.85; }
+    .se-back:hover { opacity:1; }
+    .se-title { font-family:var(--font-display); font-size:1.9rem; font-weight:400; color:var(--color-ink-stained); margin:0 0 0.25rem; }
+    .se-sub { font-size:0.9rem; font-weight:300; color:rgba(16,15,16,0.6); margin:0 0 1.5rem; max-width:60ch; line-height:1.55; }
+
+    .se-card { background:var(--color-blank-page); border:1px solid rgba(112,92,108,0.16); border-radius:14px; padding:1.25rem 1.4rem; margin:0 0 1.25rem; }
+    .se-card h2 { font-family:var(--font-display); font-weight:400; font-size:1.25rem; margin:0 0 0.5rem; color:var(--color-ink-stained); }
+    .se-card h3 { font-size:1rem; font-weight:700; margin:0 0 0.15rem; color:var(--color-ink-stained); }
+    .se-hint { font-size:0.82rem; font-weight:300; color:rgba(16,15,16,0.6); line-height:1.5; margin:0.25rem 0; }
+
+    /* Master switch */
+    .se-switch-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .se-badge { display:inline-block; font-size:0.78rem; font-weight:700; padding:0.3rem 0.75rem; border-radius:999px; letter-spacing:0.03em; }
+    .se-badge--on { background:rgba(118,133,108,0.2); color:#4c5a44; }
+    .se-badge--off { background:rgba(16,15,16,0.07); color:rgba(16,15,16,0.55); }
+    .se-btn { font-family:var(--font-body); font-size:0.85rem; border:none; border-radius:8px; padding:0.55rem 1.1rem; cursor:pointer; background:var(--color-bloem); color:#fff; }
+    .se-btn:hover { background:var(--color-bloem-mid); }
+    .se-btn--ghost { background:transparent; color:var(--color-bloem); border:1px solid rgba(112,92,108,0.35); }
+    .se-btn--ghost:hover { background:rgba(112,92,108,0.08); }
+    .se-btn--sm { font-size:0.78rem; padding:0.35rem 0.7rem; }
+
+    .se-warn { background:rgba(246,201,92,0.16); border:1px solid rgba(246,201,92,0.5); border-radius:10px; padding:0.7rem 0.9rem; font-size:0.82rem; line-height:1.5; margin:0.75rem 0 0; }
+
+    .se-table { width:100%; border-collapse:collapse; font-size:0.84rem; }
+    .se-table th { text-align:left; font-weight:700; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; color:rgba(16,15,16,0.5); padding:0.4rem 0.6rem; border-bottom:1px solid rgba(112,92,108,0.15); }
+    .se-table td { padding:0.5rem 0.6rem; border-bottom:1px solid rgba(112,92,108,0.09); vertical-align:top; }
+    .se-table tr:last-child td { border-bottom:none; }
+    .se-when { font-variant-numeric:tabular-nums; white-space:nowrap; color:rgba(16,15,16,0.7); }
+    .se-when small { display:block; color:rgba(16,15,16,0.4); font-size:0.72rem; }
+    .se-sent { font-variant-numeric:tabular-nums; }
+    .se-sent--zero { color:rgba(16,15,16,0.35); }
+    .se-trigger-pill { font-size:0.68rem; background:rgba(168,144,164,0.22); color:#5c4557; border-radius:999px; padding:0.1rem 0.5rem; }
+
+    .se-cohort-meta { display:flex; flex-wrap:wrap; gap:1.25rem; margin:0.35rem 0 0.9rem; font-size:0.82rem; }
+    .se-cohort-meta b { font-size:1.05rem; color:var(--color-bloem); font-family:var(--font-display); font-weight:400; }
+    .se-cohort-meta span { display:block; color:rgba(16,15,16,0.5); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.03em; }
+
+    .se-actions { display:flex; gap:0.4rem; flex-wrap:wrap; }
+    .se-log-out { background:var(--color-pearl); border-radius:8px; padding:0.75rem 0.9rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.76rem; line-height:1.5; white-space:pre-wrap; max-height:340px; overflow:auto; margin:0.6rem 0 0; display:none; }
+    .se-status { font-size:0.8rem; margin-left:0.5rem; }
+  </style>
+</head>
+<body class="app-body">
+  <div class="app-layout">
+    <%- include('partials/sidebar') %>
+    <main class="main-content">
+
+      <a href="/admin#course" class="se-back">← Back to admin</a>
+      <h1 class="se-title">Email sequence</h1>
+      <p class="se-sub">The automated letter series for a cohort's three weeks — welcome, kick-off, daily encouragement, and closing. It is <strong>off by default</strong>: while the switch below is off, the system sends nothing to anyone. Turn it on only when you're ready for a cohort to start receiving these on schedule.</p>
+
+      <!-- ── Master switch ───────────────────────────────────────────── -->
+      <div class="se-card">
+        <div class="se-switch-row">
+          <div>
+            <h2 style="margin-bottom:0.15rem">Automated sending is
+              <span class="se-badge <%= enabled ? 'se-badge--on' : 'se-badge--off' %>"><%= enabled ? 'ON' : 'OFF' %></span>
+            </h2>
+            <p class="se-hint" style="margin:0.25rem 0 0; max-width:54ch;">
+              <% if (enabled) { %>
+                Eligible gardeners in a cohort will receive each email on its scheduled day. Each email goes to each person at most once.
+              <% } else { %>
+                Nothing is scheduled or sent. You can still preview every email and send yourself tests below.
+              <% } %>
+            </p>
+          </div>
+          <div class="se-actions">
+            <% if (enabled) { %>
+              <button class="se-btn se-btn--ghost" onclick="toggleSending(false)">Turn OFF</button>
+            <% } else { %>
+              <button class="se-btn" onclick="toggleSending(true)">Turn ON sending…</button>
+            <% } %>
+          </div>
+        </div>
+        <% if (!resendConfigured) { %>
+          <div class="se-warn">⚠ The email provider (Resend) isn't configured on this server — <code>RESEND_API_KEY</code> is unset. Even with the switch on, nothing can actually send until that key is set in the Railway variables. (This is expected on local/dev.)</div>
+        <% } %>
+        <div style="margin-top:0.9rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <button class="se-btn se-btn--ghost se-btn--sm" onclick="runDryRun()">Preview today's run (dry-run)</button>
+          <span class="se-hint" style="margin:0">Shows exactly who would get what right now. Sends nothing.</span>
+        </div>
+        <pre id="se-dry-out" class="se-log-out"></pre>
+      </div>
+
+      <!-- ── Per-cohort schedule ─────────────────────────────────────── -->
+      <% cohorts.forEach(function(c) { %>
+        <div class="se-card">
+          <h2><%= c.name %></h2>
+          <div class="se-cohort-meta">
+            <div><b><%= c.startYmd || '—' %></b><span>Start date</span></div>
+            <div><b><%= c.eligibleCount %></b><span>Eligible gardeners</span></div>
+            <% if (c.pendingOnboarding > 0) { %><div><b><%= c.pendingOnboarding %></b><span>Still onboarding</span></div><% } %>
+            <div><b><%= c.status || '—' %></b><span>Status</span></div>
+          </div>
+
+          <% if (!c.startYmd) { %>
+            <p class="se-hint">No start date set for this cohort, so the dated emails can't be scheduled. Set a start date in Cohorts to activate the timeline.</p>
+          <% } %>
+          <% if (c.eligibleCount === 0) { %>
+            <p class="se-hint">No eligible gardeners assigned to this cohort yet (students who've finished onboarding). Assign gardeners to this cohort in the People / Cohorts tab — until then, this cohort receives nothing even when sending is on.</p>
+          <% } %>
+
+          <table class="se-table" style="margin-top:0.5rem">
+            <thead><tr><th>Sends</th><th>Email</th><th>Subject</th><th>Sent</th></tr></thead>
+            <tbody>
+              <% c.schedule.forEach(function(s) { %>
+                <tr>
+                  <td class="se-when">
+                    <% if (s.trigger === 'onboarding') { %>
+                      <span class="se-trigger-pill">On signup</span>
+                    <% } else if (s.date) { %>
+                      <%= s.date %>
+                      <small><%= s.offset < 0 ? (Math.abs(s.offset) + ' d before start') : ('Day ' + (s.offset + 1)) %></small>
+                    <% } else { %>
+                      —
+                    <% } %>
+                  </td>
+                  <td><strong><%= s.title %></strong></td>
+                  <td style="color:rgba(16,15,16,0.7)"><%= s.subject %></td>
+                  <td class="se-sent <%= (sentCountByKey[s.key] || 0) === 0 ? 'se-sent--zero' : '' %>"><%= sentCountByKey[s.key] || 0 %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% }); %>
+
+      <% if (cohorts.length === 0) { %>
+        <div class="se-card"><p class="se-hint">No cohorts exist yet. Create one in the Cohorts tab and give it a start date to schedule this sequence.</p></div>
+      <% } %>
+
+      <!-- ── The emails: preview + test ──────────────────────────────── -->
+      <div class="se-card">
+        <h2>The emails</h2>
+        <p class="se-hint">Preview opens the exact rendered email in a new tab. “Send test” emails that one to <strong><%= adminEmail %></strong> (only you) so you can see it land — it ignores the master switch and sends nothing to gardeners.</p>
+        <table class="se-table" style="margin-top:0.6rem">
+          <thead><tr><th>#</th><th>Email</th><th>Subject</th><th></th></tr></thead>
+          <tbody>
+            <% sequence.forEach(function(d, i) { %>
+              <tr>
+                <td style="color:rgba(16,15,16,0.4)"><%= i + 1 %></td>
+                <td><strong><%= d.title %></strong><% if (d.trigger === 'onboarding') { %> <span class="se-trigger-pill">On signup</span><% } %></td>
+                <td style="color:rgba(16,15,16,0.7)"><%= d.subject %></td>
+                <td>
+                  <div class="se-actions">
+                    <a class="se-btn se-btn--ghost se-btn--sm" href="/admin/emails/preview/<%= d.key %>" target="_blank" rel="noopener">Preview</a>
+                    <button class="se-btn se-btn--ghost se-btn--sm" onclick="sendTest('<%= d.key %>', this)">Send test</button>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── Send log ────────────────────────────────────────────────── -->
+      <div class="se-card">
+        <h2>Recent sends</h2>
+        <% if (log.length === 0) { %>
+          <p class="se-hint">Nothing has been sent yet.</p>
+        <% } else { %>
+          <table class="se-table" style="margin-top:0.4rem">
+            <thead><tr><th>When</th><th>Email</th><th>Gardener</th></tr></thead>
+            <tbody>
+              <% log.forEach(function(r) { %>
+                <tr>
+                  <td class="se-when"><%= String(r.sent_at).slice(0,16).replace('T',' ') %></td>
+                  <td><%= r.milestone.replace(/^seq-/, '') %></td>
+                  <td style="color:rgba(16,15,16,0.7)"><%= r.name %> · <%= r.email %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    async function postJSON(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) {}
+      return { ok: res.ok, data };
+    }
+
+    async function toggleSending(turnOn) {
+      if (turnOn) {
+        const sure = confirm(
+          "Turn ON automated sending?\n\n" +
+          "Eligible gardeners in a cohort will start receiving each email on its scheduled day " +
+          "(each email at most once). Emails whose day has already passed are skipped, so turning " +
+          "this on mid-challenge will NOT send a backlog.\n\nContinue?"
+        );
+        if (!sure) return;
+      }
+      const { ok, data } = await postJSON('/api/admin/settings', {
+        key: 'sequence_emails_enabled',
+        value: turnOn ? '1' : '0',
+      });
+      if (ok && data.ok) location.reload();
+      else alert('Could not update the switch: ' + ((data && data.error) || 'unknown error'));
+    }
+
+    async function runDryRun() {
+      const out = document.getElementById('se-dry-out');
+      out.style.display = 'block';
+      out.textContent = 'Running…';
+      const { ok, data } = await postJSON('/admin/emails/dry-run', {});
+      if (ok && data.ok) {
+        const lines = (data.log || []);
+        const s = data.summary || {};
+        out.textContent = lines.join('\n') +
+          '\n\n— would-send: ' + (s.candidates || 0) + ' email(s) across ' + (s.cohorts || 0) + ' cohort(s).';
+      } else {
+        out.textContent = 'Dry-run failed: ' + ((data && data.error) || 'unknown error');
+      }
+    }
+
+    async function sendTest(key, btn) {
+      const original = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Sending…';
+      const { ok, data } = await postJSON('/admin/emails/test', { key: key });
+      btn.disabled = false; btn.textContent = original;
+      if (ok && data.ok) alert('Test sent to ' + data.to + '. Check your inbox.');
+      else alert('Could not send test: ' + ((data && data.error) || 'unknown error') +
+        (data && data.to ? ('\n(to ' + data.to + ')') : ''));
+    }
+  </script>
+</body>
+</html>
