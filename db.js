@@ -2198,6 +2198,19 @@ module.exports = {
   // Just the columns the runner needs to decide eligibility + address the send.
   // Admins are returned too (so the admin page can count them) but the runner
   // filters to role='student' before sending — admins never get the series.
+  // Everyone in one cohort who has already been sent a sequence email, with
+  // which one and when. Powers the "who received this?" list behind each sent
+  // count on the admin page — the ledger is the record of what actually went
+  // out, so it's the honest answer rather than a recomputed guess.
+  getSequenceSentForCohort(cohortId) {
+    return db.prepare(
+      "SELECT n.milestone, n.sent_at, u.id AS user_id, u.name, u.email " +
+      "FROM notification_log n JOIN users u ON u.id = n.user_id " +
+      "WHERE n.milestone LIKE 'seq-%' AND u.cohort_id = ? " +
+      "ORDER BY n.sent_at DESC"
+    ).all(cohortId);
+  },
+
   getSequenceRecipients(cohortId) {
     return db.prepare(
       "SELECT id, name, email, role, onboarding_completed FROM users WHERE cohort_id = ? ORDER BY name ASC"

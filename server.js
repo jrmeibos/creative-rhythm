@@ -6176,18 +6176,52 @@ app.get('/admin/seed-packets-export/:userId', requireAdmin, (req, res) => {
 // only ever emails the admin's own address.
 app.get('/admin/emails', requireAdmin, (req, res) => {
   const enabled = db.getSetting('sequence_emails_enabled') === '1';
+
+  // Per cohort, per email: who has already received it, and who is still
+  // waiting. Counts alone don't answer the question Julia actually has
+  // ("who is about to get this?"), so the people come with them and the page
+  // reveals the list behind each number.
   const cohorts = db.getAllCohorts().map(c => {
     const startYmd = c.start_date ? String(c.start_date).slice(0, 10) : null;
-    const recips = db.getSequenceRecipients(c.id);
+    const recips   = db.getSequenceRecipients(c.id);
+    // Same eligibility test the runner applies, so the page can't promise a
+    // send the sender wouldn't make.
     const eligible = recips.filter(u => u.role === 'student' && u.email && u.onboarding_completed);
+
+    // milestone 'seq-<key>' → the people it went to, newest first.
+    const sentByKey = {};
+    for (const row of db.getSequenceSentForCohort(c.id)) {
+      const k = row.milestone.replace(/^seq-/, '');
+      (sentByKey[k] = sentByKey[k] || []).push({
+        id: row.user_id, name: row.name, email: row.email, sentAt: row.sent_at,
+      });
+    }
+
+    const schedule = SEQ.describeSchedule(startYmd).map(s => {
+      const sent    = sentByKey[s.key] || [];
+      const sentIds = new Set(sent.map(p => p.id));
+      // Queued = eligible and not yet sent. Deliberately not filtered by date:
+      // this answers "who would this reach", which is what you want to know
+      // before a send, not after.
+      const queued = eligible
+        .filter(u => !sentIds.has(u.id))
+        .map(u => ({ id: u.id, name: u.name, email: u.email }));
+      return Object.assign({}, s, {
+        emailEnabled: SEQ.isEmailEnabled(s.key),
+        sent, queued,
+        sentCount: sent.length, queuedCount: queued.length,
+      });
+    });
+
     return {
       id: c.id, name: c.name, status: c.status, startYmd,
       totalMembers: recips.filter(u => u.role === 'student').length,
       eligibleCount: eligible.length,
       pendingOnboarding: recips.filter(u => u.role === 'student' && !u.onboarding_completed).length,
-      schedule: SEQ.describeSchedule(startYmd),
+      schedule,
     };
   });
+
   const log = db.getSequenceSendLog();
   const sentCountByKey = {};
   for (const r of log) {
@@ -6198,11 +6232,27 @@ app.get('/admin/emails', requireAdmin, (req, res) => {
     title: 'Email sequence', page: 'admin',
     enabled,
     cohorts,
-    sequence: SEQ.SEQUENCE.map(d => ({ key: d.key, title: d.title, subject: d.subject, trigger: d.trigger || null, offset: d.offset ?? null })),
+    sequence: SEQ.SEQUENCE.map(d => ({
+      key: d.key, title: d.title, subject: d.subject,
+      trigger: d.trigger || null, offset: d.offset ?? null,
+      emailEnabled: SEQ.isEmailEnabled(d.key),
+    })),
     log, sentCountByKey,
     adminEmail: req.session.user.email,
     resendConfigured: !!process.env.RESEND_API_KEY,
   });
+});
+
+// Hold back (or restore) one email without silencing the whole series.
+app.post('/admin/emails/toggle', requireAdmin, (req, res) => {
+  const key = (req.body && req.body.key) || '';
+  if (!SEQ.SEQUENCE.some(d => d.key === key)) {
+    return res.status(400).json({ ok: false, error: 'Unknown email.' });
+  }
+  const on = !!(req.body && req.body.on);
+  const now = SEQ.setEmailEnabled(key, on);
+  console.log(`[sequence] email "${key}" switched ${now ? 'ON' : 'OFF'}`);
+  res.json({ ok: true, key, enabled: now });
 });
 
 // Live preview of exactly what one email renders to (the real HTML that sends).

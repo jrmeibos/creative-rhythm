@@ -11,6 +11,26 @@ function getResend() {
   return _resend;
 }
 
+// Turn a Resend response into our { ok, id } / { ok, error } shape.
+//
+// This exists because the Resend SDK reports API failures by RETURNING
+// { error } rather than throwing — a rejected key, an unverified sending
+// domain, a bad address, a rate limit. A try/catch around the call sees
+// nothing wrong, so without this check every send reports success.
+//
+// That mattered most in the sequence runner: a false success keeps the
+// milestone claimed, so the person silently never receives that email, the
+// send log says they did, and nothing ever retries. Found when a test send
+// against a dummy local key cheerfully returned ok.
+function settleSend(result, context) {
+  if (result && result.error) {
+    const msg = result.error.message || String(result.error);
+    console.error(`[email] Resend refused${context ? ` ${context}` : ''}: ${msg}`);
+    return { ok: false, error: msg };
+  }
+  return { ok: true, id: result && result.data ? result.data.id : undefined };
+}
+
 async function sendPasswordResetEmail(toEmail, resetLink, displayName) {
   const fromAddress = process.env.EMAIL_FROM || 'hello@creativesgarden.com';
   const subject = "Reset your password — The Creative's Garden";
@@ -86,7 +106,7 @@ The Creative's Garden`;
       text,
       html,
     });
-    return { ok: true, id: result.data?.id };
+    return settleSend(result);
   } catch (err) {
     console.error('[email] Failed to send password reset:', err);
     return { ok: false, error: err.message };
@@ -169,7 +189,7 @@ The Creative's Garden`;
     }
     const result = await client.emails.send(payload);
     console.log(`[email] Milestone "${subject}" sent for ${name}, id=${result.data?.id}`);
-    return { ok: true, id: result.data?.id };
+    return settleSend(result);
   } catch (err) {
     console.error(`[email] Failed milestone "${subject}" for ${name}:`, err);
     return { ok: false, error: err.message };
@@ -253,7 +273,7 @@ The Creative's Garden`;
       text,
       html,
     });
-    return { ok: true, id: result.data?.id };
+    return settleSend(result);
   } catch (err) {
     console.error('[email] Failed to send daily reminder:', err);
     return { ok: false, error: err.message };
@@ -334,7 +354,7 @@ The Creative's Garden`;
       text,
       html,
     });
-    return { ok: true, id: result.data?.id };
+    return settleSend(result);
   } catch (err) {
     console.error('[email] Failed to send weekly reminder:', err);
     return { ok: false, error: err.message };
@@ -411,7 +431,7 @@ Julia — The Creative's Garden`;
       text,
       html,
     });
-    return { ok: true, id: result.data?.id };
+    return settleSend(result);
   } catch (err) {
     console.error('[email] Failed to send check-in:', err);
     return { ok: false, error: err.message };
@@ -479,7 +499,7 @@ async function sendSequenceEmail(toEmail, { subject, html, text }) {
       text,
       html,
     });
-    return { ok: true, id: result.data?.id };
+    return settleSend(result, `"${subject}" to ${toEmail}`);
   } catch (err) {
     console.error(`[email] Failed to send sequence email "${subject}" to ${toEmail}:`, err);
     return { ok: false, error: err.message };

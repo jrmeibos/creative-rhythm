@@ -44,6 +44,45 @@
     .se-actions { display:flex; gap:0.4rem; flex-wrap:wrap; }
     .se-log-out { background:var(--color-pearl); border-radius:8px; padding:0.75rem 0.9rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.76rem; line-height:1.5; white-space:pre-wrap; max-height:340px; overflow:auto; margin:0.6rem 0 0; display:none; }
     .se-status { font-size:0.8rem; margin-left:0.5rem; }
+
+    /* Subject line sits under the title now that the table carries more
+       columns — keeps the row readable without a horizontal scroll. */
+    .se-subjline { display:block; color:rgba(16,15,16,0.55); font-size:0.76rem; margin-top:0.15rem; }
+
+    /* Per-email on/off. Deliberately plain: this is a state readout you can
+       click, not a call to action. */
+    .se-toggle { appearance:none; border:1px solid; background:none; font:inherit; font-size:0.72rem;
+                 border-radius:999px; padding:0.12rem 0.6rem; cursor:pointer; letter-spacing:0.02em; }
+    .se-toggle.is-on  { border-color:rgba(118,133,108,0.55); color:#4b5a44; background:rgba(118,133,108,0.12); }
+    .se-toggle.is-off { border-color:rgba(16,15,16,0.2);    color:rgba(16,15,16,0.45); }
+    .se-toggle[disabled] { opacity:0.5; cursor:default; }
+    /* A held-back email stays legible but visibly inactive. */
+    .se-row--off td { opacity:0.55; }
+    .se-row--off .se-toggle { opacity:1; }
+
+    /* Counts that open the list of people behind them. */
+    .se-count { appearance:none; border:none; background:none; font:inherit; cursor:pointer;
+                color:var(--color-bloem); font-weight:600; text-decoration:underline;
+                text-underline-offset:2px; padding:0; }
+    .se-count:hover { color:var(--color-bloem-mid); }
+    .se-rowacts { display:flex; gap:0.35rem; white-space:nowrap; }
+
+    /* The people list. A dialog rather than an expanding row: the table is
+       already wide, and a cohort can run to dozens of names. */
+    .se-people { border:none; border-radius:14px; padding:0; max-width:430px; width:92vw;
+                 box-shadow:0 18px 50px rgba(16,15,16,0.22); }
+    .se-people::backdrop { background:rgba(16,15,16,0.35); }
+    .se-people-head { padding:1rem 1.15rem 0.6rem; border-bottom:1px solid rgba(16,15,16,0.08); }
+    .se-people-head h3 { margin:0; font-size:1rem; font-family:var(--font-display); font-weight:400; }
+    .se-people-head p { margin:0.15rem 0 0; font-size:0.78rem; color:rgba(16,15,16,0.55); }
+    .se-people-list { list-style:none; margin:0; padding:0.4rem 0; max-height:50vh; overflow:auto; }
+    .se-people-list li { padding:0.45rem 1.15rem; font-size:0.85rem; display:flex;
+                         justify-content:space-between; gap:1rem; align-items:baseline; }
+    .se-people-list li + li { border-top:1px solid rgba(16,15,16,0.05); }
+    .se-people-list .nm { font-weight:500; }
+    .se-people-list .em { color:rgba(16,15,16,0.5); font-size:0.76rem; }
+    .se-people-list .wh { color:rgba(16,15,16,0.4); font-size:0.72rem; white-space:nowrap; }
+    .se-people-foot { padding:0.7rem 1.15rem 1rem; text-align:right; }
   </style>
 </head>
 <body class="app-body">
@@ -107,10 +146,13 @@
           <% } %>
 
           <table class="se-table" style="margin-top:0.5rem">
-            <thead><tr><th>Sends</th><th>Email</th><th>Subject</th><th>Sent</th></tr></thead>
+            <thead><tr>
+              <th>Sends</th><th>Email</th><th>On</th>
+              <th>Queued</th><th>Sent</th><th>Preview / test</th>
+            </tr></thead>
             <tbody>
               <% c.schedule.forEach(function(s) { %>
-                <tr>
+                <tr class="<%= s.emailEnabled ? '' : 'se-row--off' %>">
                   <td class="se-when">
                     <% if (s.trigger === 'onboarding') { %>
                       <span class="se-trigger-pill">On signup</span>
@@ -121,9 +163,52 @@
                       —
                     <% } %>
                   </td>
-                  <td><strong><%= s.title %></strong></td>
-                  <td style="color:rgba(16,15,16,0.7)"><%= s.subject %></td>
-                  <td class="se-sent <%= (sentCountByKey[s.key] || 0) === 0 ? 'se-sent--zero' : '' %>"><%= sentCountByKey[s.key] || 0 %></td>
+                  <td>
+                    <strong><%= s.title %></strong>
+                    <small class="se-subjline"><%= s.subject %></small>
+                  </td>
+
+                  <%# Per-email switch. Independent of the master switch above:
+                      this one holds a single letter back without silencing
+                      the series. %>
+                  <td>
+                    <button type="button"
+                            class="se-toggle <%= s.emailEnabled ? 'is-on' : 'is-off' %>"
+                            data-key="<%= s.key %>"
+                            aria-pressed="<%= s.emailEnabled ? 'true' : 'false' %>"
+                            title="<%= s.emailEnabled ? 'This email will send on its day' : 'Held back — will not send' %>">
+                      <%= s.emailEnabled ? 'On' : 'Off' %>
+                    </button>
+                  </td>
+
+                  <%# Counts reveal the people behind them — a number alone
+                      doesn't answer "who is about to get this?" %>
+                  <td>
+                    <% if (s.queuedCount) { %>
+                      <button type="button" class="se-count se-count--queued"
+                              data-people="<%= JSON.stringify(s.queued) %>"
+                              data-label="Queued for &ldquo;<%= s.title %>&rdquo;">
+                        <%= s.queuedCount %>
+                      </button>
+                    <% } else { %><span class="se-sent--zero">0</span><% } %>
+                  </td>
+                  <td>
+                    <% if (s.sentCount) { %>
+                      <button type="button" class="se-count se-count--sent"
+                              data-people="<%= JSON.stringify(s.sent) %>"
+                              data-label="Received &ldquo;<%= s.title %>&rdquo;">
+                        <%= s.sentCount %>
+                      </button>
+                    <% } else { %><span class="se-sent--zero">0</span><% } %>
+                  </td>
+
+                  <td class="se-rowacts">
+                    <a class="se-btn se-btn--ghost se-btn--sm"
+                       href="/admin/emails/preview/<%= s.key %>"
+                       target="_blank" rel="noopener">Preview</a>
+                    <button class="se-btn se-btn--ghost se-btn--sm"
+                            onclick="sendTest('<%= s.key %>', this)">Test</button>
+                  </td>
                 </tr>
               <% }); %>
             </tbody>
@@ -135,6 +220,10 @@
         <div class="se-card"><p class="se-hint">No cohorts exist yet. Create one in the Cohorts tab and give it a start date to schedule this sequence.</p></div>
       <% } %>
 
+      <%# Every cohort table above already carries Preview and Test on each
+          row, so this flat list is only worth showing when there's no cohort
+          to hang them off — otherwise it's the same buttons twice. %>
+      <% if (cohorts.length === 0) { %>
       <!-- ── The emails: preview + test ──────────────────────────────── -->
       <div class="se-card">
         <h2>The emails</h2>
@@ -158,6 +247,7 @@
           </tbody>
         </table>
       </div>
+      <% } %>
 
       <!-- ── Send log ────────────────────────────────────────────────── -->
       <div class="se-card">
@@ -181,6 +271,19 @@
       </div>
 
     </main>
+
+    <%# Shown when a Queued or Sent count is clicked. One dialog reused for
+        every row — the contents come from the clicked button's data. %>
+    <dialog class="se-people" id="se-people">
+      <div class="se-people-head">
+        <h3 id="se-people-title">People</h3>
+        <p id="se-people-sub"></p>
+      </div>
+      <ul class="se-people-list" id="se-people-list"></ul>
+      <div class="se-people-foot">
+        <button type="button" class="se-btn se-btn--ghost se-btn--sm" id="se-people-close">Close</button>
+      </div>
+    </dialog>
   </div>
 
   <script>
@@ -237,6 +340,76 @@
       else alert('Could not send test: ' + ((data && data.error) || 'unknown error') +
         (data && data.to ? ('\n(to ' + data.to + ')') : ''));
     }
+
+    // ── Per-email on/off ──────────────────────────────────────────────────
+    // Delegated so every cohort's table is covered by one listener, and the
+    // same email appearing in two cohorts stays in step after a toggle.
+    document.addEventListener('click', async function (e) {
+      const btn = e.target.closest('.se-toggle');
+      if (!btn) return;
+      const key    = btn.dataset.key;
+      const turnOn = btn.getAttribute('aria-pressed') !== 'true';
+      btn.disabled = true;
+      const { ok, data } = await postJSON('/admin/emails/toggle', { key: key, on: turnOn });
+      btn.disabled = false;
+      if (!ok || !data.ok) { alert('Could not change that: ' + ((data && data.error) || 'unknown error')); return; }
+      // Update every row for this email, not just the one clicked.
+      document.querySelectorAll('.se-toggle[data-key="' + key + '"]').forEach(function (b) {
+        b.setAttribute('aria-pressed', data.enabled ? 'true' : 'false');
+        b.classList.toggle('is-on',  data.enabled);
+        b.classList.toggle('is-off', !data.enabled);
+        b.textContent = data.enabled ? 'On' : 'Off';
+        b.title = data.enabled ? 'This email will send on its day' : 'Held back — will not send';
+        const row = b.closest('tr');
+        if (row) row.classList.toggle('se-row--off', !data.enabled);
+      });
+    });
+
+    // ── Who's queued / who received it ────────────────────────────────────
+    (function () {
+      const dlg   = document.getElementById('se-people');
+      const list  = document.getElementById('se-people-list');
+      const title = document.getElementById('se-people-title');
+      const sub   = document.getElementById('se-people-sub');
+      if (!dlg) return;
+
+      function when(iso) {
+        if (!iso) return '';
+        const d = new Date(iso.replace(' ', 'T') + (/[Zz]|[+-]\d\d:?\d\d$/.test(iso) ? '' : 'Z'));
+        return isNaN(d) ? '' : d.toLocaleString(undefined,
+          { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      }
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.se-count');
+        if (!btn) return;
+        let people = [];
+        try { people = JSON.parse(btn.dataset.people || '[]'); } catch (_) {}
+        title.textContent = btn.dataset.label || 'People';
+        sub.textContent = people.length === 1 ? '1 person' : people.length + ' people';
+        list.innerHTML = '';
+        people.forEach(function (p) {
+          const li = document.createElement('li');
+          const left = document.createElement('div');
+          const nm = document.createElement('div');
+          nm.className = 'nm'; nm.textContent = p.name || '(no name)';
+          const em = document.createElement('div');
+          em.className = 'em'; em.textContent = p.email || '';
+          left.appendChild(nm); left.appendChild(em);
+          li.appendChild(left);
+          if (p.sentAt) {
+            const wh = document.createElement('div');
+            wh.className = 'wh'; wh.textContent = when(p.sentAt);
+            li.appendChild(wh);
+          }
+          list.appendChild(li);
+        });
+        dlg.showModal();
+      });
+
+      document.getElementById('se-people-close')
+        .addEventListener('click', function () { dlg.close(); });
+    })();
   </script>
 </body>
 </html>

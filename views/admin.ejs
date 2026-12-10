@@ -9,6 +9,9 @@
     .admin-tab{appearance:none;border:none;background:none;font:inherit;font-size:.95rem;color:var(--color-ink-stained);opacity:.5;padding:.6rem .9rem;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
     .admin-tab:hover{opacity:.85}
     .admin-tab[aria-current="true"]{opacity:1;color:var(--color-bloem);border-bottom-color:var(--color-bloem)}
+    /* The Emails tab is a link to another page, not a panel toggle — match the
+       buttons exactly so the seam doesn't show. */
+    .admin-tab--link{text-decoration:none;display:inline-block}
     section[data-tab][hidden]{display:none}
     /* Resources grouped by cohort */
     .admin-res-group{margin-bottom:1.5rem}
@@ -97,6 +100,10 @@
         <button class="admin-tab" type="button" data-tab="cohorts">Cohorts</button>
         <button class="admin-tab" type="button" data-tab="people">People</button>
         <button class="admin-tab" type="button" data-tab="course">Course</button>
+        <%# Emails live on their own page rather than a panel here — it's a
+            big enough surface to deserve the room. Styled as a tab so it sits
+            where you'd look for it. %>
+        <a class="admin-tab admin-tab--link" href="/admin/emails">Emails</a>
       </nav>
 
       <%
