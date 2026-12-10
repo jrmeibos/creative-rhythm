@@ -204,10 +204,10 @@
 
                   <td class="se-rowacts">
                     <a class="se-btn se-btn--ghost se-btn--sm"
-                       href="/admin/emails/preview/<%= s.key %>"
+                       href="/admin/emails/preview/<%= s.key %>?cohort=<%= c.id %>"
                        target="_blank" rel="noopener">Preview</a>
                     <button class="se-btn se-btn--ghost se-btn--sm"
-                            onclick="sendTest('<%= s.key %>', this)">Test</button>
+                            onclick="sendTest('<%= s.key %>', this, <%= c.id %>)">Test</button>
                   </td>
                 </tr>
               <% }); %>
@@ -331,10 +331,11 @@
       }
     }
 
-    async function sendTest(key, btn) {
+    async function sendTest(key, btn, cohortId) {
       const original = btn.textContent;
       btn.disabled = true; btn.textContent = 'Sending…';
-      const { ok, data } = await postJSON('/admin/emails/test', { key: key });
+      // cohortId makes the dates in the test match the cohort you clicked from.
+      const { ok, data } = await postJSON('/admin/emails/test', { key: key, cohort: cohortId });
       btn.disabled = false; btn.textContent = original;
       if (ok && data.ok) alert('Test sent to ' + data.to + '. Check your inbox.');
       else alert('Could not send test: ' + ((data && data.error) || 'unknown error') +

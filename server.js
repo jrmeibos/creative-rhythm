@@ -6243,6 +6243,23 @@ app.get('/admin/emails', requireAdmin, (req, res) => {
   });
 });
 
+// Which cohort's dates a preview or test email should speak in. The one asked
+// for, else the soonest cohort that hasn't started yet, else the most recent —
+// so a preview shows real dates rather than unresolved tokens, and shows the
+// cohort Julia is most likely thinking about.
+function previewStartDate(cohortId) {
+  const ymd = c => (c && c.start_date) ? String(c.start_date).slice(0, 10) : null;
+  const id = parseInt(cohortId, 10);
+  if (Number.isFinite(id)) {
+    const asked = db.getCohortById(id);
+    if (ymd(asked)) return ymd(asked);
+  }
+  const dated = db.getAllCohorts().filter(ymd).sort((a, b) => ymd(a) < ymd(b) ? -1 : 1);
+  if (!dated.length) return null;
+  const today = toLocalDateString(getNow(null));
+  return ymd(dated.find(c => ymd(c) >= today) || dated[dated.length - 1]);
+}
+
 // Hold back (or restore) one email without silencing the whole series.
 app.post('/admin/emails/toggle', requireAdmin, (req, res) => {
   const key = (req.body && req.body.key) || '';
@@ -6257,7 +6274,7 @@ app.post('/admin/emails/toggle', requireAdmin, (req, res) => {
 
 // Live preview of exactly what one email renders to (the real HTML that sends).
 app.get('/admin/emails/preview/:key', requireAdmin, (req, res) => {
-  const built = SEQ.buildEmailByKey(req.params.key);
+  const built = SEQ.buildEmailByKey(req.params.key, previewStartDate(req.query.cohort));
   if (!built) return res.status(404).send('Unknown email key.');
   res.send(built.html);
 });
@@ -6283,7 +6300,7 @@ app.post('/admin/emails/test', requireAdmin, async (req, res) => {
   const to = req.session.user.email;
   if (!to) return res.status(400).json({ ok: false, error: 'Your admin account has no email address on file.' });
   try {
-    const r = await SEQ.sendTestEmail(to, key);
+    const r = await SEQ.sendTestEmail(to, key, previewStartDate(req.body && req.body.cohort));
     if (r.ok) return res.json({ ok: true, to, id: r.id });
     return res.status(502).json({ ok: false, error: r.error || 'Send failed.', to });
   } catch (err) {
