@@ -83,6 +83,15 @@
     .se-people-list .em { color:rgba(16,15,16,0.5); font-size:0.76rem; }
     .se-people-list .wh { color:rgba(16,15,16,0.4); font-size:0.72rem; white-space:nowrap; }
     .se-people-foot { padding:0.7rem 1.15rem 1rem; text-align:right; }
+
+    /* Where an email sits relative to the sender's two-day window. "Date
+       passed" is the important one: it means that email can no longer fire,
+       so the count beside it is history, not a pending send. */
+    .se-timing { display:inline-block; font-size:0.64rem; letter-spacing:0.04em;
+                 text-transform:uppercase; border-radius:999px; padding:0.05rem 0.45rem;
+                 margin-top:0.2rem; }
+    .se-timing--due    { background:rgba(246,201,92,0.3); color:#7a5f10; }
+    .se-timing--missed { background:rgba(16,15,16,0.07); color:rgba(16,15,16,0.45); }
   </style>
 </head>
 <body class="app-body">
@@ -104,8 +113,12 @@
             <p class="se-hint" style="margin:0.25rem 0 0; max-width:54ch;">
               <% if (enabled) { %>
                 Eligible gardeners in a cohort will receive each email on its scheduled day. Each email goes to each person at most once.
+                <strong>Turning this on never sends the backlog:</strong> an email only goes out on its day or the day after, so anything marked
+                <em>Date passed</em> below will not fire for anyone.
               <% } else { %>
                 Nothing is scheduled or sent. You can still preview every email and send yourself tests below.
+                <strong>“Not sent yet” is not a send queue</strong> — it counts who hasn’t had that email, including ones whose date has passed
+                and which can no longer fire. Only rows marked <em>Due now</em> would go out on the next run.
               <% } %>
             </p>
           </div>
@@ -148,7 +161,7 @@
           <table class="se-table" style="margin-top:0.5rem">
             <thead><tr>
               <th>Sends</th><th>Email</th><th>On</th>
-              <th>Queued</th><th>Sent</th><th>Preview / test</th>
+              <th>Not sent yet</th><th>Sent</th><th>Preview / test</th>
             </tr></thead>
             <tbody>
               <% c.schedule.forEach(function(s) { %>
@@ -159,6 +172,14 @@
                     <% } else if (s.date) { %>
                       <%= s.date %>
                       <small><%= s.offset < 0 ? (Math.abs(s.offset) + ' d before start') : ('Day ' + (s.offset + 1)) %></small>
+                      <%# Which of these would actually go out on the next run.
+                          Without this, a big "not sent yet" number beside a
+                          long-past email reads as a pending send. %>
+                      <% if (s.timing === 'due') { %>
+                        <span class="se-timing se-timing--due">Due now</span>
+                      <% } else if (s.timing === 'missed') { %>
+                        <span class="se-timing se-timing--missed">Date passed</span>
+                      <% } %>
                     <% } else { %>
                       —
                     <% } %>
@@ -187,7 +208,7 @@
                     <% if (s.queuedCount) { %>
                       <button type="button" class="se-count se-count--queued"
                               data-people="<%= JSON.stringify(s.queued) %>"
-                              data-label="Queued for &ldquo;<%= s.title %>&rdquo;">
+                              data-label="Haven&rsquo;t received &ldquo;<%= s.title %>&rdquo;">
                         <%= s.queuedCount %>
                       </button>
                     <% } else { %><span class="se-sent--zero">0</span><% } %>

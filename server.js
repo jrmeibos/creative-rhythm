@@ -6181,6 +6181,7 @@ app.get('/admin/emails', requireAdmin, (req, res) => {
   // waiting. Counts alone don't answer the question Julia actually has
   // ("who is about to get this?"), so the people come with them and the page
   // reveals the list behind each number.
+  const today = toLocalDateString(getNow(null));
   const cohorts = db.getAllCohorts().map(c => {
     const startYmd = c.start_date ? String(c.start_date).slice(0, 10) : null;
     const recips   = db.getSequenceRecipients(c.id);
@@ -6206,9 +6207,25 @@ app.get('/admin/emails', requireAdmin, (req, res) => {
       const queued = eligible
         .filter(u => !sentIds.has(u.id))
         .map(u => ({ id: u.id, name: u.name, email: u.email }));
+      // Where this email sits relative to the sender's two-day window. The
+      // "not sent yet" count is date-independent on purpose — it answers
+      // "who hasn't had this" — so without this flag a big number next to a
+      // long-past email reads as though those people are about to be mailed.
+      // They are not: the sender skips anything older than yesterday.
+      //   due    — would go out on the next run
+      //   missed — its day has passed; it will never fire now
+      //   ahead  — still in the future
+      let timing = null;
+      if (s.trigger === 'onboarding') {
+        timing = 'onsignup';
+      } else if (s.date) {
+        const diff = Math.round(
+          (new Date(today + 'T00:00:00') - new Date(s.date + 'T00:00:00')) / 86400000);
+        timing = diff < 0 ? 'ahead' : (diff <= 1 ? 'due' : 'missed');
+      }
       return Object.assign({}, s, {
         emailEnabled: SEQ.isEmailEnabled(s.key),
-        sent, queued,
+        sent, queued, timing,
         sentCount: sent.length, queuedCount: queued.length,
       });
     });
