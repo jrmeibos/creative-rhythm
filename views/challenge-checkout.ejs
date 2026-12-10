@@ -3,8 +3,10 @@
 <head>
   <%- include('partials/head') %>
   <link rel="stylesheet" href="/css/login.css">
-  <% if (stripeConfigured && !cohortClosed) { %>
-  <!-- Stripe.js must load from js.stripe.com (PCI). Only on this page. -->
+  <% if (stripeConfigured && !cohortClosed && checkoutMode !== 'checkout') { %>
+  <!-- Stripe.js must load from js.stripe.com (PCI). Only on this page, and
+       only for the Elements flow — hosted Checkout is a plain redirect, so
+       there's no reason to pull a third-party script in for it. -->
   <script src="https://js.stripe.com/v3/"></script>
   <% } %>
   <style>
@@ -75,6 +77,13 @@
 
         <% if (!stripeConfigured) { %>
           <p class="cc-error">Payments aren't set up in this environment yet. Please reach out to Julia.</p>
+        <% } else if (checkoutMode === 'checkout') { %>
+          <%# Stripe-hosted Checkout. The card form lives on Stripe's page
+              rather than here, which is what makes VAT collection possible —
+              see challengeCheckoutMode() in server.js. %>
+          <p class="cc-error" id="cc-error" hidden></p>
+          <button type="button" class="btn btn-primary btn-full" id="cc-go-btn">Continue to checkout</button>
+          <p class="cc-note">Secure checkout by Stripe. Your card details never touch our servers.</p>
         <% } else { %>
           <p class="cc-error" id="cc-error" hidden></p>
           <div id="cc-pay-element"><p class="cc-loading" id="cc-loading">Loading secure checkout…</p></div>
@@ -121,7 +130,41 @@
   </script>
   <% } %>
 
-  <% if (stripeConfigured && !cohortClosed) { %>
+  <% if (stripeConfigured && !cohortClosed && checkoutMode === 'checkout') { %>
+  <script>
+    // Hosted-Checkout flow: one request for a session, then hand off to
+    // Stripe. No Stripe.js needed on this page at all.
+    (function () {
+      const errEl = document.getElementById('cc-error');
+      const btn   = document.getElementById('cc-go-btn');
+      if (!btn) return;
+      btn.addEventListener('click', async function () {
+        errEl.hidden = true;
+        btn.disabled = true;
+        btn.textContent = 'Taking you to checkout…';
+        try {
+          const res  = await fetch('/api/challenge/create-checkout-session', { method: 'POST' });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.url) {
+            errEl.textContent = data.error || 'Could not start checkout.';
+            errEl.hidden = false;
+            btn.disabled = false;
+            btn.textContent = 'Continue to checkout';
+            return;
+          }
+          window.location.href = data.url;
+        } catch (_) {
+          errEl.textContent = 'Could not reach the server — please try again.';
+          errEl.hidden = false;
+          btn.disabled = false;
+          btn.textContent = 'Continue to checkout';
+        }
+      });
+    })();
+  </script>
+  <% } %>
+
+  <% if (stripeConfigured && !cohortClosed && checkoutMode !== 'checkout') { %>
   <script>
     (function () {
       const stripe = Stripe(<%- JSON.stringify(publishableKey) %>);

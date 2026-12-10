@@ -732,6 +732,73 @@
             </div>
           </div>
 
+          <!-- Challenge checkout flow (VAT kill switch) -->
+          <div class="admin-settings-block">
+            <span class="admin-settings-block-label">Challenge checkout (VAT)</span>
+            <p class="admin-field-hint">
+              The original checkout can’t collect VAT — it’s the wrong kind of Stripe flow.
+              <strong>Stripe Checkout</strong> can. Switching changes nothing about what
+              customers pay: Stripe only adds VAT in countries where you’ve entered a
+              registration, so until your numbers arrive every total stays exactly the same.
+              If anything looks wrong, switch straight back — it takes effect immediately.
+            </p>
+            <% if (!challengePriceConfigured) { %>
+              <p class="admin-field-hint" style="color:#8a1c1c">
+                <strong>Not available yet.</strong> Create the $199 challenge as a product in
+                Stripe (tax behaviour <em>inclusive</em>), then set
+                <code>STRIPE_PRICE_CHALLENGE</code> in Railway. Until then this stays on the
+                original flow no matter what’s selected.
+              </p>
+            <% } %>
+            <div class="admin-unlock-row" style="margin-top:0.5rem">
+              <div>
+                <strong>Currently using:
+                  <%= challengeCheckoutMode === 'checkout' ? 'Stripe Checkout (VAT-capable)' : 'Original checkout (no VAT)' %>
+                </strong>
+                <span class="admin-unlock-hint">
+                  <% if (challengeCheckoutMode === 'checkout') { %>
+                    Card details are entered on Stripe’s own page.
+                  <% } else { %>
+                    Card details are entered on our page. VAT cannot be collected this way.
+                  <% } %>
+                </span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem">
+                <span class="admin-unlock-badge <%= challengeCheckoutMode === 'checkout' ? 'admin-unlock-badge--on' : 'admin-unlock-badge--off' %>">
+                  <%= challengeCheckoutMode === 'checkout' ? 'Checkout' : 'Original' %>
+                </span>
+                <% if (challengeCheckoutMode === 'checkout') { %>
+                  <button type="button" class="admin-btn-sm" onclick="setChallengeCheckoutMode('intent')">Switch back</button>
+                <% } else { %>
+                  <button type="button" class="admin-btn-sm" <%= challengePriceConfigured ? '' : 'disabled' %>
+                          onclick="setChallengeCheckoutMode('checkout')">Use Stripe Checkout</button>
+                <% } %>
+              </div>
+            </div>
+          </div>
+
+          <!-- Email sequence -->
+          <div class="admin-settings-block">
+            <span class="admin-settings-block-label">Automated email sequence</span>
+            <p class="admin-field-hint">
+              The cohort letter series (welcome → kick-off → daily encouragement → closing).
+              <strong>Off by default</strong> — open the panel to preview every email, send yourself
+              a test, see each cohort's send schedule, and flip the master switch when you're ready.
+            </p>
+            <div class="admin-unlock-row" style="margin-top:0.5rem">
+              <div>
+                <strong>Currently: <%= sequenceEmailsEnabled ? 'Sending is ON' : 'Sending is OFF' %></strong>
+                <span class="admin-unlock-hint">Nothing sends to gardeners while this is off.</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:0.6rem">
+                <span class="admin-unlock-badge <%= sequenceEmailsEnabled ? 'admin-unlock-badge--on' : 'admin-unlock-badge--off' %>">
+                  <%= sequenceEmailsEnabled ? 'On' : 'Off' %>
+                </span>
+                <a href="/admin/emails" class="admin-btn-sm" style="text-decoration:none">Open email panel →</a>
+              </div>
+            </div>
+          </div>
+
           <!-- Backup -->
           <div class="admin-settings-block">
             <span class="admin-settings-block-label">Database backup</span>
@@ -1265,6 +1332,15 @@
       } else {
         alert('Failed to update setting.');
       }
+    }
+
+    // ── Challenge checkout flow (original Elements ↔ Stripe Checkout) ────────
+    async function setChallengeCheckoutMode(mode) {
+      const msg = mode === 'checkout'
+        ? 'Switch the challenge to Stripe Checkout?\n\nCustomers will enter card details on Stripe’s page instead of ours. Totals do NOT change — VAT only applies once your registrations are entered in Stripe.\n\nMake a test purchase straight after, and switch back here if anything looks wrong.'
+        : 'Switch back to the original checkout?\n\nVAT cannot be collected on that flow.';
+      if (!confirm(msg)) return;
+      await setFlag('challenge_checkout_mode', mode); // reloads on success
     }
 
     // ── Upgrade page mode (coming-soon ↔ live pricing) ───────────────────────

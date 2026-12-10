@@ -380,6 +380,32 @@ db.exec(`
     title      TEXT    NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  -- One row per completed purchase, for VAT records. Stripe remains the source
+  -- of truth — its Tax reports are what the returns are actually filed from —
+  -- but keeping a local copy means Julia can answer "what did I sell, where,
+  -- and how much tax was in it" without logging into Stripe, and isn't locked
+  -- in if she ever leaves.
+  --
+  -- amount_total is GROSS (what the customer paid) and amount_tax is the VAT
+  -- carved out of it, because prices are tax-inclusive. country is the
+  -- customer's, as Stripe determined it for the tax calculation — that's the
+  -- country a VAT return cares about.
+  --
+  -- stripe_object_id is UNIQUE so a replayed webhook can't double-record;
+  -- recordPayment() relies on that rather than checking first.
+  CREATE TABLE IF NOT EXISTS payments (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id          INTEGER,
+    purpose          TEXT,
+    tier             TEXT,
+    stripe_object_id TEXT UNIQUE,
+    amount_total     INTEGER,
+    amount_tax       INTEGER,
+    currency         TEXT,
+    country          TEXT,
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // Migrate existing databases to add new columns
@@ -2168,6 +2194,26 @@ module.exports = {
     return db.prepare('DELETE FROM cohorts WHERE id = ?').run(id);
   },
 
+  // Recipients for the automated cohort email sequence (lib/sequence-emails.js).
+  // Just the columns the runner needs to decide eligibility + address the send.
+  // Admins are returned too (so the admin page can count them) but the runner
+  // filters to role='student' before sending — admins never get the series.
+  getSequenceRecipients(cohortId) {
+    return db.prepare(
+      "SELECT id, name, email, role, onboarding_completed FROM users WHERE cohort_id = ? ORDER BY name ASC"
+    ).all(cohortId);
+  },
+
+  // The ledger of sequence emails already sent (milestones are 'seq-<key>'),
+  // newest first — powers the admin "sent log" + per-email sent counts.
+  getSequenceSendLog(limit = 200) {
+    return db.prepare(
+      "SELECT n.milestone, n.sent_at, u.name, u.email, u.cohort_id " +
+      "FROM notification_log n JOIN users u ON u.id = n.user_id " +
+      "WHERE n.milestone LIKE 'seq-%' ORDER BY n.sent_at DESC LIMIT ?"
+    ).all(limit);
+  },
+
   // End-of-challenge refund-vs-continue choice (records the decision only).
   setContinuationChoice(userId, choice) {
     return db.prepare(
@@ -2337,6 +2383,48 @@ module.exports = {
     return db.prepare(
       'UPDATE users SET enrollment_tier = ? WHERE id = ?'
     ).run(t, userId);
+  },
+
+  // ── Payments (VAT records) ──────────────────────────────────────────────
+
+  // Record one completed purchase. Safe to call twice for the same Stripe
+  // object — the UNIQUE index on stripe_object_id turns a replay into a
+  // no-op rather than a duplicate row, and a replayed webhook is normal.
+  // Never throws: a bookkeeping row failing must not roll back the webhook
+  // transaction that grants someone the access they just paid for.
+  recordPayment(p) {
+    // No Stripe id means no replay protection and nothing to reconcile
+    // against — an all-null row would just be noise in the VAT records.
+    if (!p || !p.stripeObjectId) return null;
+    try {
+      return db.prepare(
+        `INSERT OR IGNORE INTO payments
+           (user_id, purpose, tier, stripe_object_id,
+            amount_total, amount_tax, currency, country)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        p.userId || null,
+        p.purpose || null,
+        p.tier || null,
+        p.stripeObjectId || null,
+        Number.isFinite(p.amountTotal) ? p.amountTotal : null,
+        Number.isFinite(p.amountTax) ? p.amountTax : null,
+        p.currency || null,
+        p.country || null
+      );
+    } catch (err) {
+      console.error('[payments] could not record payment:', err.message);
+      return null;
+    }
+  },
+
+  getPayments({ limit = 500 } = {}) {
+    return db.prepare(
+      `SELECT p.*, u.name AS user_name, u.email AS user_email
+         FROM payments p LEFT JOIN users u ON u.id = p.user_id
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ?`
+    ).all(limit);
   },
 
   // ── Membership (recurring billing) ──────────────────────────────────────

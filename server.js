@@ -21,6 +21,7 @@ const { renderHtmlToPdf } = require('./lib/pdf-render');
 const PUSH = require('./lib/push');
 const VIDEO = require('./lib/video');
 const STRIPE = require('./lib/stripe');
+const SEQ = require('./lib/sequence-emails');
 const ejs = require('ejs');
 const ALL_QUESTION_IDS = new Set(ANGLES.flatMap(a => a.questions.map(q => q.id)));
 
@@ -1546,6 +1547,8 @@ app.get('/membership/return', requireAuth, async (req, res) => {
     if (paid && userId === req.session.user.id) {
       applyMembershipFromSubscription(userId, session.subscription, session.customer,
         (session.metadata && session.metadata.tier) || null);
+      recordCheckoutPayment(session, 'membership',
+        (session.metadata && session.metadata.tier) || null);
     }
   } catch (err) {
     console.error('[stripe] membership return lookup failed:', err.message);
@@ -1695,7 +1698,23 @@ app.post('/webhooks/stripe', async (req, res) => {
       // is usually just an id here, so fetch it for the price + period end.
       const s = event.data.object;
       const userId = parseInt((s.metadata && s.metadata.user_id) || '', 10);
+
+      // One-off Checkout — today that's only the challenge. Grant access and
+      // file the VAT record. Idempotent: /challenge/return usually gets here
+      // first, and both writes are no-ops the second time.
+      if (s.mode === 'payment' && Number.isFinite(userId)
+          && s.metadata && s.metadata.purpose === 'winter-challenge') {
+        const u = db.getUserById(userId);
+        if (u && u.challenge_payment_status !== 'refunded') {
+          db.setChallengePaymentStatus(userId, 'paid');
+          console.log(`[stripe] challenge paid via Checkout: user ${userId} (${s.id})`);
+        }
+        if (s.customer) db.setStripeCustomerId(userId, s.customer);
+        recordCheckoutPayment(s, 'challenge', null);
+      }
+
       if (s.mode === 'subscription' && Number.isFinite(userId)) {
+        recordCheckoutPayment(s, 'membership', (s.metadata && s.metadata.tier) || null);
         // s.subscription is just an id here, and we deliberately don't fetch
         // the full object: we're inside a BEGIN/COMMIT and an await would
         // split the transaction. Recording the id + tier is enough to grant
@@ -1784,21 +1803,142 @@ app.get('/challenge-checkout', requireAuth, (req, res) => {
     // payment form that would just 409.
     cohortClosed: challengeIsFull(),
     userEmail: req.session.user.email,
+    // 'intent' (Elements, no VAT possible) or 'checkout' (hosted, VAT-capable).
+    checkoutMode: challengeCheckoutMode(),
   });
 });
 
+// ─── Challenge checkout: two flows, one switch ─────────────────────────────
+// The original flow is a bare PaymentIntent + Stripe Elements. It cannot
+// collect VAT: PaymentIntents have no automatic_tax field, so Stripe Tax
+// simply doesn't apply to them. The newer flow is a Checkout Session in
+// payment mode, which does support it.
+//
+// Both are live at once and `challenge_checkout_mode` picks between them:
+//
+//   'intent'   (default) — the old flow, byte-for-byte what it has always been
+//   'checkout'           — the new, tax-capable flow
+//
+// Default is 'intent' so deploying this changes nothing for the cohort that's
+// selling right now. Julia flips it from /admin once she's watched a test
+// purchase, and flips back in seconds if anything looks wrong — which matters
+// with ads running three weeks before launch.
+//
+// Falls back to 'intent' when no challenge Price is configured, so a missing
+// env var can't take checkout down.
+function challengeCheckoutMode() {
+  const mode = db.getSetting('challenge_checkout_mode');
+  if (mode !== 'checkout') return 'intent';
+  if (!STRIPE.challengePriceId()) {
+    console.warn('[stripe] challenge_checkout_mode=checkout but no STRIPE_PRICE_CHALLENGE — using the PaymentIntent flow');
+    return 'intent';
+  }
+  return 'checkout';
+}
+
+// Shared gate for both flows: who may pay for the challenge right now.
+// Returns an { status, error } to send, or null when they're clear.
+function challengePayBlock(dbUser) {
+  if (!dbUser) return { status: 404, error: 'User not found.' };
+  if (dbUser.challenge_payment_status !== 'pending') {
+    return { status: 409, error: "You're already in the challenge." };
+  }
+  if (challengeIsFull()) {
+    return { status: 409, error: 'The challenge just filled up — no spots are left in this cohort.' };
+  }
+  return null;
+}
+
+// Tells the checkout page which flow to render. Cheap, and keeps the decision
+// server-side so the client can't pick its own.
+app.get('/api/challenge/mode', requireAuth, (req, res) => {
+  res.json({ mode: challengeCheckoutMode() });
+});
+
+app.post('/api/challenge/create-checkout-session', requireAuth, async (req, res) => {
+  if (!STRIPE.isConfigured()) return res.status(503).json({ error: 'Payments are not configured yet.' });
+  if (challengeCheckoutMode() !== 'checkout') {
+    return res.status(409).json({ error: 'Checkout is not enabled for the challenge.' });
+  }
+  const dbUser = db.getUserById(req.session.user.id);
+  const blocked = challengePayBlock(dbUser);
+  if (blocked) return res.status(blocked.status).json({ error: blocked.error });
+
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  try {
+    const session = await STRIPE.createChallengeCheckoutSession({
+      userId:     dbUser.id,
+      userEmail:  dbUser.email,
+      customerId: dbUser.stripe_customer_id || null,
+      successUrl: `${baseUrl}/challenge/return?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl:  `${baseUrl}/challenge-checkout`,
+    });
+    res.json({ ok: true, url: session.url });
+  } catch (err) {
+    console.error('[stripe] challenge checkout session failed:', err.message);
+    res.status(500).json({ error: 'Could not start checkout. Try again in a moment.' });
+  }
+});
+
+// Where Checkout returns after payment. Like the membership return, this
+// grants access immediately rather than racing the webhook; both paths are
+// idempotent, so whichever lands first wins and the other is a no-op.
+app.get('/challenge/return', requireAuth, async (req, res) => {
+  const sessionId = String(req.query.session_id || '');
+  if (!STRIPE.isConfigured() || !sessionId) return res.redirect('/challenge-checkout');
+  try {
+    const session = await STRIPE.retrieveCheckoutSession(sessionId);
+    const paid   = session.payment_status === 'paid' || session.status === 'complete';
+    const userId = parseInt((session.metadata && session.metadata.user_id) || '', 10);
+    if (paid && userId === req.session.user.id) {
+      const dbUser = db.getUserById(userId);
+      if (dbUser && dbUser.challenge_payment_status !== 'refunded') {
+        db.setChallengePaymentStatus(userId, 'paid');
+        req.session.user.challenge_payment_status = 'paid';
+      }
+      if (session.customer) db.setStripeCustomerId(userId, session.customer);
+      recordCheckoutPayment(session, 'challenge', null);
+      return req.session.save(() => res.redirect('/onboarding'));
+    }
+  } catch (err) {
+    console.error('[stripe] challenge return lookup failed:', err.message);
+  }
+  res.redirect('/challenge-checkout');
+});
+
+// Pull the VAT-relevant numbers off a completed Checkout Session and file
+// them. Gross total, the tax carved out of it, the currency, and the country
+// Stripe used for the calculation — the four things a VAT return asks for.
+// Never throws; recordPayment swallows its own errors.
+function recordCheckoutPayment(session, purpose, tier) {
+  if (!session) return;
+  const userId = parseInt((session.metadata && session.metadata.user_id) || '', 10);
+  const breakdown = session.total_details || {};
+  const country = (session.customer_details && session.customer_details.address
+    && session.customer_details.address.country) || null;
+  db.recordPayment({
+    userId:         Number.isFinite(userId) ? userId : null,
+    purpose,
+    tier,
+    stripeObjectId: session.id,
+    amountTotal:    Number.isFinite(session.amount_total) ? session.amount_total : null,
+    amountTax:      Number.isFinite(breakdown.amount_tax) ? breakdown.amount_tax : null,
+    currency:       session.currency || null,
+    country,
+  });
+}
+
 app.post('/api/challenge/create-payment-intent', requireAuth, async (req, res) => {
   if (!STRIPE.isConfigured()) return res.status(503).json({ error: 'Payments are not configured yet.' });
+  // Exactly one flow is live at a time. Without this, a stale page could still
+  // pay through the untaxed path after the switch was thrown — and the whole
+  // point of throwing it is that every sale carries VAT.
+  if (challengeCheckoutMode() === 'checkout') {
+    return res.status(409).json({ error: 'Please refresh the page to continue to checkout.' });
+  }
   const dbUser = db.getUserById(req.session.user.id);
-  if (!dbUser) return res.status(404).json({ error: 'User not found.' });
-  if (dbUser.challenge_payment_status !== 'pending') {
-    return res.status(409).json({ error: "You're already in the challenge." });
-  }
-  // Capacity gate at the payment step too, so a lingering pending account
-  // can't pay after the cohort filled up.
-  if (challengeIsFull()) {
-    return res.status(409).json({ error: 'The challenge just filled up — no spots are left in this cohort.' });
-  }
+  const blocked = challengePayBlock(dbUser);
+  if (blocked) return res.status(blocked.status).json({ error: blocked.error });
   try {
     const intent = await STRIPE.createChallengePaymentIntent(dbUser.id, dbUser.email);
     res.json({
@@ -3345,6 +3485,11 @@ app.post('/api/onboarding/complete', requireAuth, (req, res) => {
         bodyLine: `${req.session.user.name} just completed the onboarding self-assessment. A copy of their answers is attached.`,
         generatePdf: () => generateOnboardingPdfBuffer(req.session.user),
       });
+      // Welcome email — the first of the cohort sequence. No-ops unless the
+      // master switch (sequence_emails_enabled) is on; claims its own milestone
+      // so it sends at most once per gardener.
+      SEQ.trySendWelcomeEmail(req.session.user).catch(err =>
+        console.error('[sequence] welcome email error:', err));
     });
   });
 });
@@ -5478,6 +5623,7 @@ app.get('/admin', requireAdmin, (req, res) => {
   const midcourseUnlocked  = db.getSetting('midcourse_unlocked') === 'true';
   const upgradeMode        = db.getSetting('upgrade_mode') || 'coming_soon';
   const simulatedToday     = db.getSetting('simulated_today') || null;
+  const sequenceEmailsEnabled = db.getSetting('sequence_emails_enabled') === '1';
   const studentAssessments = db.getAllStudentAssessmentStatus();
 
   // "Who needs tending" — per-gardener recording activity. Uses the admin's
@@ -5605,6 +5751,10 @@ app.get('/admin', requireAdmin, (req, res) => {
     recordingSummary, enrollments, challengeStats,
     challengeParticipants: db.getChallengeParticipants(),
     harvestUnlocked, midcourseUnlocked, upgradeMode,
+    // Challenge checkout switch + whether the Stripe Price it needs exists.
+    challengeCheckoutMode: challengeCheckoutMode(),
+    challengePriceConfigured: !!STRIPE.challengePriceId(),
+    sequenceEmailsEnabled,
     midcourseUnlockDate, closingUnlockDate,
     midChallengeUnlockDate, midChallengeUnlocked,
     simulatedToday,
@@ -6018,15 +6168,94 @@ app.get('/admin/seed-packets-export/:userId', requireAdmin, (req, res) => {
   res.send(lines.join('\n'));
 });
 
+// ─── Admin: cohort email sequence ───────────────────────────────────────────
+// A read-out + control panel for the dark-by-default letter series. Shows the
+// master switch, each cohort's send schedule + recipient counts, live previews,
+// a dry-run, and a "send me a test" button. Nothing here sends to gardeners
+// except the real scheduled run (gated by the master switch); the test button
+// only ever emails the admin's own address.
+app.get('/admin/emails', requireAdmin, (req, res) => {
+  const enabled = db.getSetting('sequence_emails_enabled') === '1';
+  const cohorts = db.getAllCohorts().map(c => {
+    const startYmd = c.start_date ? String(c.start_date).slice(0, 10) : null;
+    const recips = db.getSequenceRecipients(c.id);
+    const eligible = recips.filter(u => u.role === 'student' && u.email && u.onboarding_completed);
+    return {
+      id: c.id, name: c.name, status: c.status, startYmd,
+      totalMembers: recips.filter(u => u.role === 'student').length,
+      eligibleCount: eligible.length,
+      pendingOnboarding: recips.filter(u => u.role === 'student' && !u.onboarding_completed).length,
+      schedule: SEQ.describeSchedule(startYmd),
+    };
+  });
+  const log = db.getSequenceSendLog();
+  const sentCountByKey = {};
+  for (const r of log) {
+    const k = r.milestone.replace(/^seq-/, '');
+    sentCountByKey[k] = (sentCountByKey[k] || 0) + 1;
+  }
+  res.render('admin-emails', {
+    title: 'Email sequence', page: 'admin',
+    enabled,
+    cohorts,
+    sequence: SEQ.SEQUENCE.map(d => ({ key: d.key, title: d.title, subject: d.subject, trigger: d.trigger || null, offset: d.offset ?? null })),
+    log, sentCountByKey,
+    adminEmail: req.session.user.email,
+    resendConfigured: !!process.env.RESEND_API_KEY,
+  });
+});
+
+// Live preview of exactly what one email renders to (the real HTML that sends).
+app.get('/admin/emails/preview/:key', requireAdmin, (req, res) => {
+  const built = SEQ.buildEmailByKey(req.params.key);
+  if (!built) return res.status(404).send('Unknown email key.');
+  res.send(built.html);
+});
+
+// Dry run: compute what WOULD send right now (force:true so it reports even
+// while the master switch is off). Sends nothing.
+app.post('/admin/emails/dry-run', requireAdmin, async (req, res) => {
+  const log = [];
+  const capture = (line) => { log.push(line); };
+  try {
+    const summary = await SEQ.runSequenceEmails({ dryRun: true, force: true, log: capture });
+    res.json({ ok: true, summary, log });
+  } catch (err) {
+    console.error('[admin emails dry-run] error:', err);
+    res.status(500).json({ ok: false, error: err.message, log });
+  }
+});
+
+// Send one email of the sequence to the ADMIN'S OWN address only, so Julia can
+// see it land in a real inbox. Never sends to anyone else.
+app.post('/admin/emails/test', requireAdmin, async (req, res) => {
+  const key = (req.body && req.body.key) || '';
+  const to = req.session.user.email;
+  if (!to) return res.status(400).json({ ok: false, error: 'Your admin account has no email address on file.' });
+  try {
+    const r = await SEQ.sendTestEmail(to, key);
+    if (r.ok) return res.json({ ok: true, to, id: r.id });
+    return res.status(502).json({ ok: false, error: r.error || 'Send failed.', to });
+  } catch (err) {
+    console.error('[admin emails test] error:', err);
+    res.status(500).json({ ok: false, error: err.message, to });
+  }
+});
+
 app.post('/api/admin/settings', requireAdmin, (req, res) => {
   const { key, value } = req.body;
-  const allowed = ['harvest_unlocked', 'midcourse_unlocked', 'simulated_today', 'upgrade_mode'];
+  const allowed = ['harvest_unlocked', 'midcourse_unlocked', 'simulated_today', 'upgrade_mode',
+                   'sequence_emails_enabled', 'challenge_checkout_mode'];
   if (!allowed.includes(key)) return res.status(400).json({ error: 'Invalid key' });
   // upgrade_mode is a two-state switch — normalize anything unexpected to the
   // safe 'coming_soon' state so the unfinished pricing page can't leak.
-  const finalValue = key === 'upgrade_mode'
-    ? (value === 'live' ? 'live' : 'coming_soon')
-    : value;
+  let finalValue = value;
+  if (key === 'upgrade_mode') {
+    finalValue = value === 'live' ? 'live' : 'coming_soon';
+  } else if (key === 'challenge_checkout_mode') {
+    // Same idea: anything unrecognised means the old, known-good flow.
+    finalValue = value === 'checkout' ? 'checkout' : 'intent';
+  }
   db.setSetting(key, finalValue);
   res.json({ ok: true });
 });
@@ -6355,13 +6584,47 @@ app.post('/admin/run-daily-reminders', async (req, res) => {
   const capture = (line) => { log.push(line); console.log(line); };
 
   try {
-    // One hourly job runs both cadences. Weekly self-gates to Mondays, so it's
-    // a cheap no-op on other days.
+    // One hourly job runs all cadences. Weekly self-gates to Mondays; the
+    // cohort sequence self-gates on its master switch (OFF by default) and its
+    // own date window, so both are cheap no-ops most of the time. The sequence
+    // is wrapped separately so a problem there can never break the reminders.
     const daily  = await runDailyReminders({ dryRun, log: capture });
     const weekly = await runWeeklyReminders({ dryRun, log: capture });
-    res.json({ ok: true, dryRun, summary: { daily, weekly }, log });
+    let sequence = null;
+    try {
+      sequence = await SEQ.runSequenceEmails({ dryRun, log: capture });
+    } catch (seqErr) {
+      capture(`[sequence] run error (reminders unaffected): ${seqErr.message}`);
+      console.error('[sequence] run error:', seqErr);
+    }
+    res.json({ ok: true, dryRun, summary: { daily, weekly, sequence }, log });
   } catch (err) {
     console.error('[daily-reminders route] fatal:', err);
+    res.status(500).json({ ok: false, error: err.message, log });
+  }
+});
+
+// Standalone cron/manual trigger for just the cohort email sequence. Same
+// CRON_SECRET auth as the other cron routes. Not needed for normal operation
+// (the hourly daily-reminders job already runs the sequence), but handy for a
+// manual poke or a separate schedule later. Dry run with ?dryRun=1.
+app.post('/admin/run-sequence-emails', async (req, res) => {
+  const expected = process.env.CRON_SECRET;
+  if (!expected) {
+    return res.status(503).json({ error: 'CRON_SECRET not configured on this server.' });
+  }
+  const provided = req.get('X-Cron-Secret') || '';
+  if (!safeEqual(provided, expected)) {
+    return res.status(401).json({ error: 'Invalid or missing X-Cron-Secret.' });
+  }
+  const dryRun = req.query.dryRun === '1' || req.query.dryRun === 'true';
+  const log = [];
+  const capture = (line) => { log.push(line); console.log(line); };
+  try {
+    const summary = await SEQ.runSequenceEmails({ dryRun, log: capture });
+    res.json({ ok: true, dryRun, summary, log });
+  } catch (err) {
+    console.error('[sequence route] fatal:', err);
     res.status(500).json({ ok: false, error: err.message, log });
   }
 });
