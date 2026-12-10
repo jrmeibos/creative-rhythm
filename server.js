@@ -6277,6 +6277,27 @@ function previewStartDate(cohortId) {
   return ymd(dated.find(c => ymd(c) >= today) || dated[dated.length - 1]);
 }
 
+// Send the welcome to people in one cohort who onboarded before sending was
+// switched on, and so missed it permanently. Independent of the master switch
+// by design — the click on a named list is the authorisation. See
+// sendWelcomeNow() for why that's the safer shape.
+app.post('/admin/emails/send-welcome', requireAdmin, async (req, res) => {
+  const cohortId = parseInt((req.body && req.body.cohort), 10);
+  if (!Number.isFinite(cohortId) || !db.getCohortById(cohortId)) {
+    return res.status(400).json({ ok: false, error: 'Unknown cohort.' });
+  }
+  if (!process.env.RESEND_API_KEY) {
+    return res.status(503).json({ ok: false, error: 'Email is not configured on this server (RESEND_API_KEY).' });
+  }
+  try {
+    const out = await SEQ.sendWelcomeNow(cohortId, { dryRun: !!(req.body && req.body.dryRun) });
+    res.json({ ok: true, ...out });
+  } catch (err) {
+    console.error('[sequence] welcome backfill failed:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // Hold back (or restore) one email without silencing the whole series.
 app.post('/admin/emails/toggle', requireAdmin, (req, res) => {
   const key = (req.body && req.body.key) || '';

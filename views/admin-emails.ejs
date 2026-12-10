@@ -92,6 +92,11 @@
                  margin-top:0.2rem; }
     .se-timing--due    { background:rgba(246,201,92,0.3); color:#7a5f10; }
     .se-timing--missed { background:rgba(16,15,16,0.07); color:rgba(16,15,16,0.45); }
+
+    /* The one button on this page that mails real people on click. Coloured
+       so it never gets confused with Preview or Test sitting beside it. */
+    .se-btn--send { background:var(--color-bloem); color:#fff; border-color:var(--color-bloem); }
+    .se-btn--send:hover { background:var(--color-bloem-mid); border-color:var(--color-bloem-mid); }
   </style>
 </head>
 <body class="app-body">
@@ -229,6 +234,16 @@
                        target="_blank" rel="noopener">Preview</a>
                     <button class="se-btn se-btn--ghost se-btn--sm"
                             onclick="sendTest('<%= s.key %>', this, <%= c.id %>)">Test</button>
+                    <%# The welcome fires only as someone finishes onboarding, so
+                        anyone who onboarded while sending was off missed it for
+                        good. This is the only way to reach them. %>
+                    <% if (s.trigger === 'onboarding' && s.queuedCount) { %>
+                      <button class="se-btn se-btn--sm se-btn--send"
+                              onclick="sendWelcomeNow(<%= c.id %>, this)"
+                              title="Send the welcome to the <%= s.queuedCount %> who never received it">
+                        Send to <%= s.queuedCount %>
+                      </button>
+                    <% } %>
                   </td>
                 </tr>
               <% }); %>
@@ -361,6 +376,39 @@
       if (ok && data.ok) alert('Test sent to ' + data.to + '. Check your inbox.');
       else alert('Could not send test: ' + ((data && data.error) || 'unknown error') +
         (data && data.to ? ('\n(to ' + data.to + ')') : ''));
+    }
+
+    // ── Send the welcome to people who missed it ──────────────────────────
+    // Confirms against the real list first, by name, so the click is never a
+    // guess about who it reaches.
+    async function sendWelcomeNow(cohortId, btn) {
+      const original = btn.textContent.trim();
+      btn.disabled = true; btn.textContent = 'Checking…';
+      const probe = await postJSON('/admin/emails/send-welcome', { cohort: cohortId, dryRun: true });
+      if (!probe.ok || !probe.data.ok) {
+        btn.disabled = false; btn.textContent = original;
+        alert('Could not check: ' + ((probe.data && probe.data.error) || 'unknown error'));
+        return;
+      }
+      const people = probe.data.candidates || [];
+      if (!people.length) {
+        btn.disabled = false; btn.textContent = original;
+        alert('Nobody is waiting for the welcome in this cohort.');
+        return;
+      }
+      const names = people.map(function (p) { return '  • ' + (p.name || '(no name)') + '  <' + p.email + '>'; }).join('\n');
+      const sure = confirm(
+        'Send the welcome email now to ' + people.length + ' ' +
+        (people.length === 1 ? 'person' : 'people') + '?\n\n' + names +
+        '\n\nThis sends real email immediately. Each person can only ever receive it once.');
+      if (!sure) { btn.disabled = false; btn.textContent = original; return; }
+
+      btn.textContent = 'Sending…';
+      const { ok, data } = await postJSON('/admin/emails/send-welcome', { cohort: cohortId });
+      btn.disabled = false; btn.textContent = original;
+      if (!ok || !data.ok) { alert('Send failed: ' + ((data && data.error) || 'unknown error')); return; }
+      alert('Sent to ' + data.sent + '.' + (data.failed ? ('\n' + data.failed + ' failed: ' + (data.errors || []).join(', ')) : ''));
+      window.location.reload();
     }
 
     // ── Per-email on/off ──────────────────────────────────────────────────
