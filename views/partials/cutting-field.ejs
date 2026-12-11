@@ -12,11 +12,24 @@
                     (e.g. 'cal-backdate-textarea'); '' when it selects on
                     [data-cutting-key] instead
 
-  Save handlers read free-text answers from textarea[data-cutting-key] and
-  scale answers via window.readCuttingScales (public/js/cutting-scale.js).
+  Save handlers read free-text answers from textarea[data-cutting-key], scale
+  answers via window.readCuttingScales and checkboxes via
+  window.readCuttingChecks (both in public/js/cutting-scale.js).
 %>
 <div class="recording-reflect-field">
-  <% if (p.type === 'scale') { %>
+  <% if (p.type === 'check') { %>
+    <%# A single optional tick. The label wraps the input so the whole line is
+        the hit target — it's the smallest control on the form. %>
+    <label class="recording-check" for="<%= idPrefix %><%= p.key %>">
+      <input type="checkbox"
+             id="<%= idPrefix %><%= p.key %>"
+             class="recording-check-input"
+             data-cutting-check
+             data-cutting-key="<%= p.key %>">
+      <span class="recording-check-text"><%= p.label %></span>
+    </label>
+    <% if (p.help) { %><p class="recording-reflect-help"><%= p.help %></p><% } %>
+  <% } else if (p.type === 'scale') { %>
     <%# No `for` — the control is a radiogroup, not a single input, so the
         question is wired up with aria-labelledby instead. %>
     <span class="recording-reflect-q" id="<%= idPrefix %><%= p.key %>-label"><%= p.label %></span>

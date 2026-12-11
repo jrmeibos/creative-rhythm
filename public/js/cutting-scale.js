@@ -72,6 +72,42 @@
     clearCuttingScales(btn.closest(GROUP));
   });
 
+  /* ── Checkbox answers ("something here I'd like to revisit") ────────────
+     Same three-forms problem as the scales, so reading and clearing live
+     here too. Deliberately NOT folded into readCuttingScales: a ticked box
+     is content *about* an entry rather than an entry in itself, so it must
+     not make an otherwise-empty form look worth saving. These helpers return
+     nothing for that reason — callers can't accidentally count them. */
+  var CHECK = '[data-cutting-check]';
+
+  function checksIn(root) {
+    var found = Array.prototype.slice.call(root.querySelectorAll(CHECK));
+    if (root.matches && root.matches(CHECK)) found.unshift(root);
+    return found;
+  }
+
+  /* Copy every checkbox under `root` into `payload`, keyed by
+     data-cutting-key. Sends '1' or '' — the same "nothing here" the
+     textareas and untouched scales send. */
+  function readCuttingChecks(root, payload) {
+    if (!root) return;
+    checksIn(root).forEach(function (box) {
+      var key = box.getAttribute('data-cutting-key');
+      if (!key) return;
+      payload[key] = box.checked ? '1' : '';
+    });
+  }
+
+  /* Reset every checkbox in or under `root` — used when a form is cancelled
+     or cleared after a save, so the next entry doesn't inherit the last
+     one's tick. */
+  function clearCuttingChecks(root) {
+    if (!root) return;
+    checksIn(root).forEach(function (box) { box.checked = false; });
+  }
+
   window.readCuttingScales  = readCuttingScales;
   window.clearCuttingScales = clearCuttingScales;
+  window.readCuttingChecks  = readCuttingChecks;
+  window.clearCuttingChecks = clearCuttingChecks;
 })();

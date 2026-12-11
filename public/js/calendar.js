@@ -84,6 +84,7 @@ document.querySelectorAll('.cal-day-grid-section').forEach(section => {
     if (clearText) {
       textareas.forEach(t => { t.value = ''; });
       if (window.clearCuttingScales) window.clearCuttingScales(form);
+      if (window.clearCuttingChecks) window.clearCuttingChecks(form);
     }
     section.querySelectorAll('.cal-day--past.is-active').forEach(b => b.classList.remove('is-active'));
     activeDate = null;
@@ -129,6 +130,8 @@ document.querySelectorAll('.cal-day-grid-section').forEach(section => {
     if (window.readCuttingScales && window.readCuttingScales(form, payload)) {
       anyFilled = true;
     }
+    // Deliberately not counted toward anyFilled — see cutting-scale.js.
+    if (window.readCuttingChecks) window.readCuttingChecks(form, payload);
     if (!anyFilled) { closeForm(true); return; }
     saveBtn.disabled = true;
     try {

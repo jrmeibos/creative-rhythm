@@ -2798,6 +2798,42 @@
   .recording-scale-end { font-size: 0.7rem; }
 }
 
+/* ─── Checkbox answer inside the reflect form ─────────────────────────────
+   One optional tick ("something here I'd like to revisit"). The <label> wraps
+   the input so the whole line is the hit target — it's the smallest control
+   on the form and sits last, so it should be easy to catch with a thumb. */
+.recording-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+  padding: 0.1rem 0;
+  cursor: pointer;
+}
+
+.recording-check-input {
+  flex: 0 0 auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--color-bloem);
+  cursor: pointer;
+}
+
+.recording-check-text {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 300;
+  line-height: 1.5;
+  color: rgba(16, 15, 16, 0.75);
+}
+
+.recording-check:hover .recording-check-text { color: var(--color-ink-stained); }
+.recording-check-input:focus-visible {
+  outline: 2px solid var(--color-bloem);
+  outline-offset: 2px;
+}
+
 .recording-reflect-actions {
   display: flex;
   align-items: center;

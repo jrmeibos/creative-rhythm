@@ -202,6 +202,15 @@
                       <p class="tending-field-value"><%= c.ease_rating %> / 10</p>
                     </div>
                   <% } %>
+                  <%# Flagged at log time — the student already thought there
+                      was something here. Shown before the review choice so
+                      it's visible while deciding where this one goes. %>
+                  <% if (c.revisit) { %>
+                    <div class="tending-field">
+                      <div class="tending-field-label">You marked this one</div>
+                      <p class="tending-field-value">Something here you wanted to revisit 🌿</p>
+                    </div>
+                  <% } %>
                   <% if (c.takeaway) { %>
                     <div class="tending-field">
                       <div class="tending-field-label">Takeaway</div>
@@ -214,7 +223,7 @@
                       <p class="tending-field-value"><%= c.reflection_text %></p>
                     </div>
                   <% } %>
-                  <% if (!c.talked_about && !c.how_it_felt && !c.ease_rating && !c.takeaway && !c.reflection_text) { %>
+                  <% if (!c.talked_about && !c.how_it_felt && !c.ease_rating && !c.revisit && !c.takeaway && !c.reflection_text) { %>
                     <p class="tending-field-empty">You didn't write anything for this one — just watch, and choose where it goes.</p>
                   <% } %>
                 </div>
@@ -339,7 +348,8 @@
       <label class="tending-pause-label" for="tending-log-date">What day was it recorded?</label>
       <input type="date" id="tending-log-date" class="tending-log-date"
              min="<%= courseStartDate %>" max="<%= todayStr %>" value="<%= todayStr %>">
-      <% cuttingPrompts.forEach(function (p) { %>
+      <%# `.active` — skips retired prompts (see lib/cutting-prompts.js). %>
+      <% cuttingPrompts.active.forEach(function (p) { %>
         <%- include('partials/cutting-field', {
               p,
               idPrefix: 'tending-log-',
@@ -475,6 +485,7 @@
         if (logError) logError.hidden = true;
         if (logSave) logSave.disabled = false;
         if (window.clearCuttingScales) window.clearCuttingScales(logModal);
+        if (window.clearCuttingChecks) window.clearCuttingChecks(logModal);
       }
       function showLogError(msg) {
         if (logError) { logError.textContent = msg; logError.hidden = false; }
@@ -503,6 +514,8 @@
           if (window.readCuttingScales && window.readCuttingScales(logModal, payload)) {
             anyFilled = true;
           }
+          // Deliberately not counted toward anyFilled — see cutting-scale.js.
+          if (window.readCuttingChecks) window.readCuttingChecks(logModal, payload);
           if (!anyFilled) { showLogError('Add a note or two so there’s something to review later.'); return; }
           logSave.disabled = true;
           if (logError) logError.hidden = true;

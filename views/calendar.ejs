@@ -198,7 +198,8 @@
                 <p class="cal-backdate-form-for">Logging for <span class="cal-backdate-form-date"></span></p>
                 <%# idPrefix carries the week so ids and radio names stay unique
                     across the per-week backdating forms. %>
-                <% cuttingPrompts.forEach(function (p) { %>
+                <%# `.active` — skips retired prompts (lib/cutting-prompts.js). %>
+                <% cuttingPrompts.active.forEach(function (p) { %>
                   <%- include('partials/cutting-field', {
                         p,
                         idPrefix: 'cal-' + w.weekStart + '-',

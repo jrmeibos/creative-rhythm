@@ -106,6 +106,10 @@ app.set('views', path.join(__dirname, 'views'));
 // as `cuttingPrompts` so the form view, the archive view, and any future
 // surface can read the field definitions without per-route plumbing.
 app.locals.cuttingPrompts = CUTTING_PROMPTS;
+// What goes in the vestigial cuttings.prompt column on every new row. Looked
+// up by key so reordering CUTTING_PROMPTS can't change what gets stamped.
+const LEGACY_PROMPT_LABEL =
+  (CUTTING_PROMPTS.find(p => p.key === 'talked_about') || CUTTING_PROMPTS[0]).label;
 
 // Render one stored cutting answer for display. Free-text answers come back
 // as-is; a 'scale' answer reads as "7 / 10" so the number always carries its
@@ -115,6 +119,9 @@ app.locals.cuttingPrompts = CUTTING_PROMPTS;
 function cuttingValue(prompt, value) {
   if (value == null || String(value).trim() === '') return '';
   if (prompt.type === 'scale') return `${value} / ${prompt.max}`;
+  // A ticked box reads back as words, not a bare 1. Unticked is stored NULL,
+  // so it never reaches here (see the `revisit` migration in db.js).
+  if (prompt.type === 'check') return prompt.checkedLabel || 'Yes';
   return value;
 }
 app.locals.cuttingValue = cuttingValue;
@@ -1096,8 +1103,19 @@ app.post('/dashboard/cutting', requireAuth, (req, res) => {
   const body = req.body || {};
   const fields = {};
   let anyFilled = false;
-  for (const prompt of CUTTING_PROMPTS) {
+  // `.active` skips retired prompts, so a question we've stopped asking can't
+  // be written again by a stale form left open in a tab.
+  for (const prompt of CUTTING_PROMPTS.active) {
     const { key } = prompt;
+    // A ticked box is content *about* an entry, not an entry in itself — it
+    // deliberately doesn't set anyFilled, so ticking it and writing nothing
+    // still saves no row. Anything truthy but "false"/"0" counts as unticked.
+    if (prompt.type === 'check') {
+      const raw = body[key];
+      const on = raw === true || raw === 1 || raw === '1' || raw === 'true' || raw === 'on';
+      fields[key] = on ? 1 : null;
+      continue;
+    }
     // A 'scale' answer is an integer inside the prompt's own min..max, or
     // absent. Reject an out-of-range value rather than silently dropping it:
     // the forms can only ever send a valid one, so a bad value means a client
@@ -1161,9 +1179,12 @@ app.post('/dashboard/cutting', requireAuth, (req, res) => {
     isBackdated = false;
   }
 
-  // `prompt` column is vestigial — kept set to the first/noticed prompt for
-  // continuity with legacy rows and any future direct queries.
-  db.createCutting(req.session.user.id, season, CUTTING_PROMPTS[0].label, fields, recordedDate, videoUid);
+  // `prompt` column is vestigial — kept set to the "what did you talk about"
+  // label for continuity with legacy rows and any future direct queries.
+  // Pinned by key, not by array position: the ease rating moved to the top of
+  // CUTTING_PROMPTS in Dec 2026 and a positional lookup would have silently
+  // started stamping new rows with the rating question instead.
+  db.createCutting(req.session.user.id, season, LEGACY_PROMPT_LABEL, fields, recordedDate, videoUid);
 
   res.json({ saved: true, recorded_date: recordedDate, backdated: isBackdated });
 });

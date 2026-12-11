@@ -222,7 +222,9 @@
         <input type="hidden" id="dayview-video-uid" value="">
       </div>
     <% } %>
-    <% cuttingPrompts.forEach(function (p) { %>
+    <%# `.active` — retired prompts still render above where a past answer
+        exists, but they're no longer asked. See lib/cutting-prompts.js. %>
+    <% cuttingPrompts.active.forEach(function (p) { %>
       <%- include('cutting-field', { p, idPrefix: 'dayview-input-', textareaClass: '' }) %>
     <% }); %>
     <div class="recording-reflect-actions">

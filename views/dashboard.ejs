@@ -1081,6 +1081,7 @@
             if (clearText) {
               form.querySelectorAll('textarea[data-cutting-key]').forEach(t => { t.value = ''; });
               if (window.clearCuttingScales) window.clearCuttingScales(form);
+              if (window.clearCuttingChecks) window.clearCuttingChecks(form);
               // Drop any staged video too, so a cancelled entry doesn't silently
               // attach its upload to the next one. Container-scoped — the upload
               // block sits in the empty box, not the form.
@@ -1114,6 +1115,9 @@
             if (window.readCuttingScales && window.readCuttingScales(form, payload)) {
               anyFilled = true;
             }
+            // Checkboxes don't touch anyFilled on purpose — a tick with no
+            // notes and no video isn't a logged day. See cutting-scale.js.
+            if (window.readCuttingChecks) window.readCuttingChecks(form, payload);
             // An attached video is content on its own — save even with no notes.
             // Queried from the container, not the form: when the empty box is
             // showing, the upload block (and this field) lives up there.
