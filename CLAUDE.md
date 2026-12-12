@@ -97,9 +97,11 @@ From within `views/partials/`, use `include('season-icon', ...)` without the `pa
 ### Public
 | Route | View | Notes |
 |---|---|---|
-| `GET /` | `login.ejs` | Redirects to `/dashboard` if already logged in |
+| `GET /` | `signup.ejs` | **The sales page** — creativesgarden.com's front door. Redirects to `/dashboard` if already logged in |
+| `GET /login` | `login.ejs` | Sign-in page. Everything that needs a login points here, never at `/` |
 | `POST /login` | — | Sets session, redirects to `/onboarding` or `/dashboard` |
-| `GET /logout` | — | Destroys session, redirects to `/` |
+| `GET /signup` | — | 302 to `/` (kept alive for inbound links from Squarespace and old emails) |
+| `GET /logout` | — | Destroys session, redirects to `/login` |
 
 ### Student (requireAuth)
 | Route | View | Notes |
@@ -161,6 +163,9 @@ Admins bypass onboarding entirely.
 - **Greenhouse (goal beds/planting) stays OPEN to trial + expired-trial users.** Julia's call (July 2026): goals are part of the free Winter experience, and expired trials keep it. Do not gate `/greenhouse` planting behind the paid course without asking her — it is intentionally ungated, unlike `/tending`, `/watch-yourself`, `/summer`, and `/grove` (all paid-gated).
 - **Community is partitioned by cohort.** Full-course students (`course_length_weeks >= 12`) see only the full-course cohort; trial students see only fellow trial students. Admins are visible to both and see everyone. A $0 public signup must never see the pilot roster.
 - **"Limited-time demo pricing" on the coaching tier is intentional for now** (Julia, July 2026) — do not reword without asking.
+- **`/` is the sales page, `/login` is the sign-in page** (Julia, Dec 2026). creativesgarden.com used to be a bare login box with the pitch kept on the Squarespace site; that page is being retired with a 301 to creativesgarden.com, so the pitch lives in one place now. Never point a "sign in" link, an auth guard, or logout at `/` — it shows a stranger a login box and shows a student a pitch for something they already bought. `/signup` stays alive as a 302 to `/` for inbound links already out in the world.
+- **All four renders of the sales page go through `salesPageLocals()`** in `server.js` (the `/` route, the POST `/signup` validation error, the capacity-full state, and the rate-limit 429). Add a local the view needs *there*, not at one call site — the 429 path shipped a 500 for months by missing `firstName`.
+- **`views/partials/head.ejs` renders meta/OG tags only when a route passes them.** Public pages pass `metaDescription`/`ogTitle`/`ogUrl`/`ogImage`; pages behind the login deliberately pass nothing, so they describe themselves to no one.
 
 ---
 
