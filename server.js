@@ -202,7 +202,11 @@ function pixelConsentMode(req) {
 // Fixed cohort start for the paid 3-week Winter challenge (beta). Everyone
 // who signs up shares this date so the weekly group meetings + week math line
 // up. Update here when a future cohort starts on a different date.
-const CHALLENGE_START_DATE = '2027-01-05';
+//
+// Moved from 2027-01-05 to 2027-01-14 (Julia, Dec 2026) — a Thursday start,
+// clear of the holiday fog, with nine more days of selling time. The live
+// cohort row and its schedule are carried over by moveJanuaryCohort() in db.js.
+const CHALLENGE_START_DATE = '2027-01-14';
 
 // Cap on the beta cohort. A "spot" is a paid seat — pending (signed-up but
 // not yet paid) accounts don't consume one, so a tire-kicker who abandons
@@ -217,8 +221,9 @@ const CHALLENGE_CAPACITY = 20;
 // so there's no timezone ambiguity (-06:00 = Mountain Daylight Time). Set to a
 // future instant to reopen/move the deadline, or null to never auto-close (the
 // capacity cap still applies). No redeploy needed at the deadline — it flips
-// itself. Currently: a 12-hour reopen window ending 8:00 PM Mountain, Oct 4.
-const CHALLENGE_SIGNUP_CLOSE_AT = '2027-01-04T23:59:00-07:00';
+// itself. Currently: end of the kick-off-call day, the night before Day 1 — so
+// a late signup still catches the call, and nobody joins mid-challenge.
+const CHALLENGE_SIGNUP_CLOSE_AT = '2027-01-13T23:59:00-07:00';
 function challengeSignupsClosed() {
   if (!CHALLENGE_SIGNUP_CLOSE_AT) return false;
   const closeAt = Date.parse(CHALLENGE_SIGNUP_CLOSE_AT);

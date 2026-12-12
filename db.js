@@ -1911,13 +1911,13 @@ function seedJanuaryCallDates() {
   const flag = db.prepare("SELECT value FROM settings WHERE key = 'jan_calls_seeded'").get();
   if (flag && flag.value === '1') return;
   const cohort = db.prepare(
-    "SELECT id FROM cohorts WHERE substr(start_date, 1, 10) = '2027-01-05' ORDER BY id DESC"
+    "SELECT id FROM cohorts WHERE substr(start_date, 1, 10) = '2027-01-14' ORDER BY id DESC"
   ).get();
   if (!cohort) return; // cohort not created yet — retry on a later boot (flag unset)
   const calls = [
-    ['2027-01-04', 'Kick-Off Call'],
-    ['2027-01-14', 'One-Week Check-In Call'],
-    ['2027-01-27', 'End-of-Challenge Group Call'],
+    ['2027-01-13', 'Kick-Off Call'],
+    ['2027-01-21', 'One-Week Check-In Call'],
+    ['2027-02-05', 'End-of-Challenge Group Call'],
   ];
   // Guard by date, so a call someone already placed on that day is never duplicated.
   const haveDates = new Set(
@@ -1931,6 +1931,70 @@ function seedJanuaryCallDates() {
   }
   db.prepare("INSERT INTO settings (key, value) VALUES ('jan_calls_seeded', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
   if (added) console.log(`✓ Seeded ${added} January group-call date(s) on the cohort schedule`);
+}
+
+// One-time move of the January 2027 challenge: 2027-01-05 → 2027-01-14 (Julia,
+// Dec 2026). CHALLENGE_START_DATE in server.js moved in the same commit; this
+// carries the live rows over so the cohort, its schedule and its registrants
+// don't have to be re-entered by hand.
+//
+// Deliberately NOT flag-guarded — it disarms itself instead. Every statement is
+// keyed to the OLD date, so once the move has happened there is nothing left to
+// match and a second boot is a no-op. That also means any date Julia has since
+// edited in the admin page is left exactly as she set it: this will not drag it
+// back. Wrapped in safeInit, so a failure here can't stop the app booting.
+const JAN_MOVE = {
+  oldStart: '2027-01-05',
+  newStart: '2027-01-14',
+  // Old schedule date → new one. Mostly a flat +9 days. The one-week call is
+  // the exception: +9 would have put it on a Saturday, so it goes to +7 from
+  // the new start (Thu Jan 21), exactly one week in. The last day is day 21
+  // counted from the new start (Feb 3) — the old row said Jan 26, which was
+  // already a day out from what the app's own day-21 math produced.
+  events: {
+    '2027-01-04': '2027-01-13', // Kick-Off Call
+    '2027-01-05': '2027-01-14', // Challenge starts
+    '2027-01-14': '2027-01-21', // One-Week Check-In Call
+    '2027-01-26': '2027-02-03', // Challenge ends (day 21)
+    '2027-01-27': '2027-02-05', // End-of-Challenge Group Call
+  },
+};
+
+function moveJanuaryCohort() {
+  const { oldStart, newStart, events } = JAN_MOVE;
+
+  const cohorts = db.prepare(
+    'SELECT id FROM cohorts WHERE substr(start_date, 1, 10) = ?'
+  ).all(oldStart);
+
+  for (const c of cohorts) {
+    // Read the whole schedule first and write back by row id. Remapping in
+    // place would be order-dependent — 2027-01-14 is both an old date (the
+    // one-week call) and a new one (the start) — and could collide.
+    const rows = db.prepare(
+      'SELECT id, substr(event_date, 1, 10) AS d FROM cohort_events WHERE cohort_id = ?'
+    ).all(c.id);
+    const setDate = db.prepare('UPDATE cohort_events SET event_date = ? WHERE id = ?');
+    let moved = 0;
+    for (const r of rows) {
+      const to = events[r.d];
+      if (to && to !== r.d) { setDate.run(to, r.id); moved++; }
+    }
+    db.prepare('UPDATE cohorts SET start_date = ? WHERE id = ?').run(newStart, c.id);
+    console.log(`✓ Moved cohort ${c.id} to ${newStart} (${moved} schedule date(s) carried over)`);
+  }
+
+  // Registrants are matched to a cohort's capacity and week math by their own
+  // course_start_date (see getChallengeStatusCountsForStart), so anyone who
+  // signed up under the old date has to come with it — otherwise they stop
+  // counting toward the cap and their day numbers drift. Scoped to the old
+  // January date, so no other cohort's students are touched.
+  const students = db.prepare(
+    "UPDATE users SET course_start_date = ? WHERE role = 'student' AND substr(course_start_date, 1, 10) = ?"
+  ).run(newStart, oldStart);
+  if (students.changes) {
+    console.log(`✓ Moved ${students.changes} January registrant(s) to ${newStart}`);
+  }
 }
 
 function seedLesson1Homework() {
@@ -2079,6 +2143,7 @@ safeInit('seedCohortsAndBackfill',  seedCohortsAndBackfill);
 safeInit('seedLessons',             seedLessons);
 safeInit('seedCourseIntroduction',  seedCourseIntroduction);
 safeInit('seedCourseVideos',        seedCourseVideos);
+safeInit('moveJanuaryCohort',       moveJanuaryCohort);
 safeInit('seedJanuaryCallDates',    seedJanuaryCallDates);
 safeInit('seedLesson1Homework',     seedLesson1Homework);
 safeInit('seedContentFormats',      seedContentFormats);
