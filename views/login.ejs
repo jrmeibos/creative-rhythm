@@ -10,21 +10,22 @@
 
     <!-- Left brand panel -->
     <div class="login-brand">
-      <a href="https://www.meibostouch.com/the-creatives-garden"
-         target="_blank" rel="noopener"
+      <!-- The pitch lives at `/` now, not on the Squarespace site, so the logo
+           and the CTA both point inward rather than off to meibostouch.com. -->
+      <a href="/"
          class="login-brand-link"
-         aria-label="The Creative's Garden — visit the course page on meibostouch.com">
+         aria-label="The Creative's Garden — home">
         <img
           src="/images/brand/Stacked_Logo.png"
           alt=""
           class="login-brand-icon">
       </a>
       <p class="login-brand-tagline">Cultivate visibility that feels safe to your nervous system.</p>
-      <a href="/signup<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
+      <a href="/<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
          class="login-brand-cta">Join the 3-week challenge →</a>
       <p class="login-attribution login-attribution--on-brand">
         A content creation course by
-        <a href="https://www.meibostouch.com/the-creatives-garden"
+        <a href="https://www.meibostouch.com"
            target="_blank" rel="noopener"
            class="login-attribution-link">The Meibos Touch</a>.
         <br>
@@ -38,10 +39,9 @@
     <div class="login-form-panel">
       <div class="login-form-inner">
 
-        <a href="https://www.meibostouch.com/the-creatives-garden"
-           target="_blank" rel="noopener"
+        <a href="/"
            class="login-logo-link"
-           aria-label="The Creative's Garden — visit the course page on meibostouch.com">
+           aria-label="The Creative's Garden — home">
           <img
             src="/images/brand/The Creative's Garden Icon with Text_1.svg"
             alt=""
@@ -99,7 +99,7 @@
 
         <!-- The challenge signup CTA lives on the left brand panel, which is
              hidden on mobile — surface it here so phone visitors still see it. -->
-        <a href="/signup<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
+        <a href="/<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
            class="login-signup-mobile">Join the 3-week challenge →</a>
 
       </div>

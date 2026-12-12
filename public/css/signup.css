@@ -13,6 +13,58 @@
   padding: 3rem 1.5rem 4rem;
 }
 
+/* ─── Top bar ────────────────────────────────────────────────────────────── */
+/* This page became the site's front door (Dec 2026), so a gardener coming back
+   to log in arrives here too. The bar keeps "Sign in" reachable without
+   scrolling, and holds the logo that used to sit inside the hero. It is NOT
+   sticky on purpose — a fixed bar over a long sales page eats phone screen
+   height for the whole scroll to save one tap. */
+.sg-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+
+.sg-topbar-brand {
+  display: block;
+  line-height: 0;
+  flex-shrink: 0;
+}
+.sg-topbar-logo {
+  display: block;
+  width: 100%;
+  max-width: 132px;
+  height: auto;
+}
+
+.sg-topbar-signin {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-bloem);
+  text-decoration: none;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid rgba(112, 92, 108, 0.3);
+  border-radius: 999px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sg-topbar-signin:hover,
+.sg-topbar-signin:focus-visible {
+  background: var(--color-bloem);
+  border-color: var(--color-bloem);
+  color: var(--color-pearl);
+}
+
+@media (max-width: 420px) {
+  .sg-topbar { margin-bottom: 1.75rem; }
+  .sg-topbar-logo { max-width: 108px; }
+  .sg-topbar-signin { font-size: 0.78rem; padding: 0.4rem 0.8rem; }
+}
+
 /* ─── Hero ───────────────────────────────────────────────────────────────── */
 .sg-hero { text-align: center; }
 

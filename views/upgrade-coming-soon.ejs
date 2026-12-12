@@ -40,8 +40,8 @@
                alt="The Creative's Garden" class="up-anon-brand-logo">
         </a>
         <div class="up-anon-nav-actions">
-          <a href="/?returnTo=%2Fupgrade" class="up-anon-nav-link">Sign in</a>
-          <a href="/signup" class="up-anon-nav-cta">Join the experiment →</a>
+          <a href="/login?returnTo=%2Fupgrade" class="up-anon-nav-link">Sign in</a>
+          <a href="/" class="up-anon-nav-cta">Join the experiment →</a>
         </div>
       </nav>
     <% } %>
@@ -73,7 +73,7 @@
         </div>
         <div class="up-trial-cta-wrap">
           <% if (!locals.user) { %>
-            <a href="/signup" class="up-btn up-btn--primary up-btn--trial">Join the challenge →</a>
+            <a href="/" class="up-btn up-btn--primary up-btn--trial">Join the challenge →</a>
           <% } else { %>
             <span class="up-trial-chip">You're in for the 3-week challenge</span>
             <a href="/dashboard" class="up-trial-fineprint" style="text-decoration:underline">Go to your dashboard →</a>

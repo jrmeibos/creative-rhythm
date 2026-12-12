@@ -13,14 +13,22 @@
 
   <main class="sg-page">
 
+    <!-- ── Top bar ──────────────────────────────────────────────────────── -->
+    <!-- This page is creativesgarden.com's front door now, not just a pitch
+         someone arrives at from elsewhere — so a gardener coming back to log
+         in lands here too, and needs to see "Sign in" without scrolling. The
+         logo moved up here out of the hero rather than being duplicated. -->
+    <nav class="sg-topbar" aria-label="Site">
+      <a href="/" class="sg-topbar-brand" aria-label="The Creative's Garden — home">
+        <img src="/images/brand/The Creative's Garden Icon with Text_1.svg"
+             alt="The Creative's Garden" class="sg-topbar-logo">
+      </a>
+      <a href="/login<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
+         class="sg-topbar-signin">Sign in</a>
+    </nav>
+
     <!-- ── Hero ─────────────────────────────────────────────────────────── -->
     <header class="sg-hero">
-      <a href="https://www.meibostouch.com/the-creatives-garden"
-         target="_blank" rel="noopener" class="sg-logo-link"
-         aria-label="The Creative's Garden — visit the course page on meibostouch.com">
-        <img src="/images/brand/The Creative's Garden Icon with Text_1.svg"
-             alt="The Creative's Garden" class="sg-logo">
-      </a>
       <p class="sg-eyebrow">The 3-week challenge · Starts January 14<% if (locals.full) { %> · Full<% } %></p>
       <h1 class="sg-hero-title">Grow in private.<br>Bloom when you're ready.</h1>
       <p class="sg-hero-sub">
@@ -36,7 +44,7 @@
       <% } %>
       <p class="sg-signin-line">
         Already have an account?
-        <a href="/<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>" class="sg-link">Sign in</a>
+        <a href="/login<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>" class="sg-link">Sign in</a>
       </p>
     </header>
 

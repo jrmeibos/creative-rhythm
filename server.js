@@ -476,7 +476,9 @@ function rateLimit(name, maxAttempts, windowMs, message) {
       // HTML form posts get a friendly re-render; anything else gets 429 JSON.
       if (req.accepts('html')) {
         if (name === 'signup') {
-          return res.status(429).render('signup', { error: message, name: '', email: '', returnTo: null });
+          // Via salesPageLocals so this re-render can't miss a local the page
+          // needs — it used to pass `name` where the view wants firstName/lastName.
+          return res.status(429).render('signup', salesPageLocals(req, { error: message, returnTo: null }));
         }
         if (name === 'forgot') {
           return res.status(429).render('forgot-password', { sent: false, error: message });
@@ -507,10 +509,43 @@ const forgotLimiter = rateLimit('forgot', 5, 60 * 60 * 1000,
 const waitlistLimiter = rateLimit('waitlist', 5, 60 * 60 * 1000,
   'Too many waitlist requests. Try again in a bit, or email julia@meibostouch.com.');
 
+// The locals every render of the sales page needs. Shared by `/` and the
+// error re-render in POST /signup so the two can't drift apart.
+function salesPageLocals(req, extra) {
+  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+  return Object.assign({
+    title: null,                     // the hero carries the name; no title prefix
+    metaDescription:
+      "A three-week daily visibility practice for creatives who freeze, overthink "
+      + "or burn out trying to share their work. Record privately, log it here, "
+      + "and see what unblocks.",
+    ogTitle: "The Creative's Garden — the 3-week visibility challenge",
+    ogUrl: `${baseUrl}/`,
+    // 1200×785, so a share card crops it a little. A purpose-made 1200×630
+    // would sit better — worth replacing when there's artwork for it.
+    ogImage: `${baseUrl}/images/brand/Stacked_Logo.png`,
+    error: null,
+    firstName: '', lastName: '', email: '',
+    returnTo: sanitizeReturnTo(req.query.returnTo),
+    full: challengeIsFull(),
+    facebookPixelId: FACEBOOK_PIXEL_ID,
+    pixelConsentMode: pixelConsentMode(req),
+  }, extra || {});
+}
+
+// creativesgarden.com IS the sales page (Julia, Dec 2026) — it used to be the
+// bare login box, with the pitch kept on the Squarespace site. Signing in moved
+// to /login, so every "sign in" link in the app points there, not at `/`.
 app.get('/', (req, res) => {
   const returnTo = sanitizeReturnTo(req.query.returnTo);
   // Already signed in: honor a pending returnTo (e.g. the anon /upgrade
   // nav's "Sign in" link) instead of always bouncing to the dashboard.
+  if (req.session.user) return res.redirect(returnTo || '/dashboard');
+  res.render('signup', salesPageLocals(req));
+});
+
+app.get('/login', (req, res) => {
+  const returnTo = sanitizeReturnTo(req.query.returnTo);
   if (req.session.user) return res.redirect(returnTo || '/dashboard');
   res.render('login', { error: null, returnTo });
 });
@@ -576,10 +611,14 @@ function sanitizeReturnTo(raw) {
   return s;
 }
 
+// /signup is where the Squarespace page, the old emails and anything else out
+// in the world already point. It's now the same pitch as `/`, so send people to
+// the canonical one rather than serving the page at two URLs. A 302, not a 301:
+// browsers cache a 301 more or less forever, which would be hard to take back.
 app.get('/signup', (req, res) => {
   const returnTo = sanitizeReturnTo(req.query.returnTo);
   if (req.session.user) return res.redirect(returnTo || '/dashboard');
-  res.render('signup', { error: null, firstName: '', lastName: '', email: '', returnTo, full: challengeIsFull(), facebookPixelId: FACEBOOK_PIXEL_ID, pixelConsentMode: pixelConsentMode(req) });
+  res.redirect(302, returnTo ? '/?returnTo=' + encodeURIComponent(returnTo) : '/');
 });
 
 // Legal pages — public, no auth (must be viewable by anyone, incl. logged out).
@@ -651,11 +690,12 @@ app.post('/signup', signupLimiter, async (req, res) => {
     timezone = 'America/Denver';
   }
 
-  const rerender = (error) => res.render('signup', { error, firstName, lastName, email, returnTo, full: challengeIsFull(), facebookPixelId: FACEBOOK_PIXEL_ID, pixelConsentMode: pixelConsentMode(req) });
+  const rerender = (error) =>
+    res.render('signup', salesPageLocals(req, { error, firstName, lastName, email, returnTo }));
 
   // Capacity gate — no new accounts once the cohort is full.
   if (challengeIsFull()) {
-    return res.render('signup', { error: null, firstName, lastName, email, returnTo, full: true, facebookPixelId: FACEBOOK_PIXEL_ID, pixelConsentMode: pixelConsentMode(req) });
+    return res.render('signup', salesPageLocals(req, { firstName, lastName, email, returnTo, full: true }));
   }
 
   if (!firstName || !lastName || !email || !password) return rerender('Please fill in all fields.');
@@ -728,7 +768,10 @@ app.post('/api/waitlist', waitlistLimiter, async (req, res) => {
 });
 
 app.get('/logout', (req, res) => {
-  req.session.destroy(() => res.redirect('/'));
+  // /login, not `/`: someone who just signed out is a gardener, not a lead.
+  // Landing them on the sales pitch for a challenge they already bought reads
+  // badly, and the sign-in box is what they'll want next time anyway.
+  req.session.destroy(() => res.redirect('/login'));
 });
 
 // ─── Forgot password ───────────────────────────────────────────────────────
