@@ -4,163 +4,592 @@
   <%- include('partials/head') %>
   <%- include('partials/fb-pixel') %>
   <link rel="stylesheet" href="/css/signup.css">
-  <style>
-    .sg-video { position: relative; width: 100%; max-width: 640px; margin: 1.5rem auto 0; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #100F10; }
-    .sg-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  </style>
 </head>
 <body class="signup-body">
 
-  <main class="sg-page">
+<%# ─────────────────────────────────────────────────────────────────────────
+    This page is a deliberate copy of the Squarespace sales page at
+    meibostouch.com/the-creatives-garden (Julia, Dec 2026) — same sections, in
+    the same order, with the same copy, images and section colours. That page
+    is being retired with a 301 to creativesgarden.com, so this is where the
+    pitch lives now.
 
-    <!-- ── Top bar ──────────────────────────────────────────────────────── -->
-    <!-- This page is creativesgarden.com's front door now, not just a pitch
-         someone arrives at from elsewhere — so a gardener coming back to log
-         in lands here too, and needs to see "Sign in" without scrolling. The
-         logo moved up here out of the hero rather than being duplicated. -->
-    <nav class="sg-topbar" aria-label="Site">
+    Two things differ, both asked for:
+      1. a green "Sign in" pill in the top bar, because this is also the front
+         door for gardeners coming back to log in; and
+      2. the Squarespace CTAs linked out to /signup — here they are anchors to
+         the real signup form at the bottom of this page.
+
+    Three things differ for contrast; each is commented where it happens, in
+    signup.css: the struck-out "Dance", the green behind cream text, and the
+    gold links on bloem. Everything else is the colour Squarespace uses.
+
+    If you change copy here, change it on the Squarespace page too until that
+    page is actually gone, or the two will drift.
+  ───────────────────────────────────────────────────────────────────────── %>
+
+<% var ctaLabel  = locals.full ? 'See the waitlist' : 'Join the experience'; %>
+<% var ctaShort  = locals.full ? 'See the waitlist' : 'Get Started'; %>
+<% var ctaNow    = locals.full ? 'See the waitlist' : 'Sign up now'; %>
+<% var ctaFinal  = locals.full ? 'Join the waitlist' : 'Save your spot in the garden'; %>
+<% var ctaSpot   = locals.full ? 'See the waitlist' : 'Save your spot'; %>
+<% var signInHref = '/login' + (returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : ''); %>
+
+  <!-- ── Top bar ────────────────────────────────────────────────────────── -->
+  <nav class="sg-topbar" aria-label="Site">
+    <div class="sg-wrap sg-topbar-inner">
+      <!-- One mark on this page, and it is the circle (Julia, Dec 2026).
+           The Squarespace page runs the horizontal wordmark here and the
+           circle badge in the hero; here the circle does both jobs, so the
+           hero below carries no mark of its own. -->
       <a href="/" class="sg-topbar-brand" aria-label="The Creative's Garden — home">
-        <img src="/images/brand/The Creative's Garden Icon with Text_1.svg"
-             alt="The Creative's Garden" class="sg-topbar-logo">
+        <img src="/images/brand/creatives-garden-badge-green.png"
+             alt="The Creative's Garden" class="sg-topbar-logo"
+             width="1092" height="1120">
       </a>
-      <a href="/login<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>"
-         class="sg-topbar-signin">Sign in</a>
-    </nav>
+      <a href="<%= signInHref %>" class="sg-topbar-signin">Sign in</a>
+    </div>
+  </nav>
 
-    <!-- ── Hero ─────────────────────────────────────────────────────────── -->
-    <header class="sg-hero">
-      <p class="sg-eyebrow">The 3-week challenge · Starts January 14<% if (locals.full) { %> · Full<% } %></p>
-      <h1 class="sg-hero-title">Grow in private.<br>Bloom when you're ready.</h1>
-      <p class="sg-hero-sub">
-        The Creative's Garden is a content creation course for creatives who want
-        to share their work online — but freeze, overthink, or burn out trying.
-        It starts with a three-week experiment: show up in front of a camera once
-        every day for three weeks.
-      </p>
-      <% if (locals.full) { %>
-        <a href="#signup" class="btn btn-primary sg-hero-cta">See the waitlist →</a>
-      <% } else { %>
-        <a href="#signup" class="btn btn-primary sg-hero-cta">Join the challenge →</a>
-      <% } %>
-      <p class="sg-signin-line">
-        Already have an account?
-        <a href="/login<%= returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '' %>" class="sg-link">Sign in</a>
-      </p>
-    </header>
+  <main>
 
-    <!-- ── Signup form (top) ────────────────────────────────────────────── -->
-    <section class="sg-section sg-signup" id="signup">
-      <%- include('partials/signup-form', { sfx: '-top', showError: true }) %>
-    </section>
+  <!-- ── 1 · Hero ───────────────────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-hero">
+    <div class="sg-wrap">
+      <div class="sg-hero-body">
+        <!-- The word stays in the markup rather than being faked with CSS
+             content: a screen reader should read "Dance Record Like No One's
+             Watching" the way a sighted reader sees it. The line is an inline
+             SVG, not text-decoration, because the hand-drawn tilt is the whole
+             point — a straight CSS strike reads as a typo. -->
+        <h1 class="sg-h1">
+          <span class="sg-strike">Dance<svg class="sg-strike-line" viewBox="0 0 200 40"
+               preserveAspectRatio="none" aria-hidden="true" focusable="false"
+            ><path d="M3 12 C 58 18, 136 25, 197 32" fill="none" stroke="currentColor"
+                   stroke-width="5" stroke-linecap="round"
+                   vector-effect="non-scaling-stroke"/></svg></span> Record Like <br>No One's Watching
+        </h1>
+        <p class="sg-banner">21-day Visibility Workshop</p>
 
-    <!-- ── Why this works (Julia's experience + three gardeners' journeys) ── -->
-    <section class="sg-section">
-      <p class="sg-eyebrow sg-eyebrow--sage">Does this really work?</p>
-      <h2 class="sg-section-title">What three weeks can do</h2>
-      <p class="sg-note" style="margin:0 auto">
-        A little on why this works — from my own experience, and the journeys of three gardeners who went through it.
-      </p>
-      <div class="sg-video">
-        <iframe
-          src="https://www.youtube.com/embed/qprPPoxPmDw"
-          title="Why this works — real journeys"
-          frameborder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen></iframe>
+        <p class="sg-body">
+          A daily, private talk-to-camera practice for creatives who have things
+          to say but keep getting in their own way. Untangle your message and
+          learn to articulate it out loud.
+        </p>
+        <p class="sg-body">
+          Three minutes a day. Just for you. A daily practice so gentle, you'll
+          actually do it. 100% of participants completed the last round, each
+          with unique results that transformed their relationship to their voice
+          and image.
+        </p>
+
+        <!-- Second wine CTA, above the green band (Julia, Dec 2026). #A64458 is
+             --sg-wine, so this is the page's existing .sg-btn--wine rather than
+             a one-off colour. -->
+        <a href="#signup" class="sg-btn sg-btn--wine sg-btn--spot"><%= ctaSpot %></a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ── This is for you if ───────────────────────────────────────────── -->
-    <section class="sg-section">
-      <h2 class="sg-section-title">This is for you if…</h2>
-      <ul class="sg-list">
-        <li>You post in anxious bursts, go quiet for weeks, then feel guilty about the silence.</li>
-        <li>You have plenty of ideas. Until it's time to share, that is. Then, your mind goes blank.</li>
+  <!-- ── 1b · What the 21 days do ───────────────────────────────────────── -->
+  <!-- Full-bleed green band in the middle of the hero (Julia, Dec 2026), which
+       is why the hero is split either side of it rather than being one section.
+
+       The green is --sg-sage-deep, not the --sg-sage (#76856C) first asked for:
+       the text on it is white, and white on #76856C is 3.93:1, under the 4.5:1
+       a paragraph needs. #657359 takes it to 5.06:1 and is indistinguishable
+       unless the two sit side by side. -->
+  <section class="sg-sec sg-does">
+    <div class="sg-wrap">
+      <ul class="sg-does-list">
+
+        <li class="sg-does-item">
+          <!-- Line icons rather than filled ones: the brand's own marks (the
+               bee badge, the season icons) are drawn in thin line, and a solid
+               glyph on this green would read as a sticker. -->
+          <svg class="sg-does-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <path d="M8 9 H32 A5 5 0 0 1 37 14 V25 A5 5 0 0 1 32 30 H19 L11 36 V30 H8 A5 5 0 0 1 3 25 V14 A5 5 0 0 1 8 9 Z"/>
+            <path d="M11 16 H29 M11 22 H23"/>
+          </svg>
+          <h3 class="sg-does-h">Untangle what you want to say</h3>
+          <p class="sg-does-p">
+            Talking out loud sorts your thinking. Many participants remarked at
+            how much it helped them see themselves. "You have to say it to see
+            it."
+          </p>
+        </li>
+
+        <li class="sg-does-item">
+          <svg class="sg-does-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <path d="M6 11 H24 A4 4 0 0 1 28 15 V25 A4 4 0 0 1 24 29 H6 A4 4 0 0 1 2 25 V15 A4 4 0 0 1 6 11 Z"/>
+            <path d="M28 18 L37 13 V27 L28 22 Z"/>
+          </svg>
+          <h3 class="sg-does-h">Makes the camera ordinary</h3>
+          <p class="sg-does-p">
+            The record button stops feeling like a cliff. It won't get easier
+            overnight. But in this safe container, you can experiment with what
+            it feels like to be authentic with the camera and with yourself.
+          </p>
+        </li>
+
+        <li class="sg-does-item">
+          <svg class="sg-does-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+            <path d="M5 7 V32 H36"/>
+            <path d="M10 25 L17 16 L24 22 L32 11"/>
+            <path d="M10 25 v0 M17 16 v0 M24 22 v0 M32 11 v0" stroke-width="3.4"/>
+          </svg>
+          <h3 class="sg-does-h">Shows you your own rhythm</h3>
+          <p class="sg-does-p">
+            Three minutes seems like a small task. And yet you'll be amazed at
+            how differently you can feel about it day to day. This small ask
+            will give you an idea of your energy fluctuations in your creative
+            process.
+          </p>
+        </li>
+
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── 1c · Hero, continued ───────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-hero-cont">
+    <div class="sg-wrap">
+      <div class="sg-hero-body">
+        <p class="sg-body sg-body--em">What will it unblock for you?</p>
+
+        <p class="sg-price">$199 &nbsp;&rsaquo;&nbsp; Starts January 14th<% if (locals.full) { %> &nbsp;&rsaquo;&nbsp; Full<% } %></p>
+        <p class="sg-included-label">Included:</p>
+        <ul class="sg-bullets">
+          <li>Your own online greenhouse to log recordings and track progress</li>
+          <li>Resource to help unearth what is uniquely yours to talk about
+            (<a href="https://youtu.be/PQf720_2woU?si=CJMvnH3X7f8IEM7S" target="_blank" rel="noopener" class="sg-a">Seed Packets</a>)</li>
+          <li>Grow in community with other creatives with a private group chat</li>
+          <li>Three live group calls (recorded if you can't make it)</li>
+          <li>A free 45-minute one-on-one call when you log 18 of 21 days ($175 value)</li>
+        </ul>
+
+        <a href="#signup" class="sg-btn sg-btn--wine"><%= ctaLabel %></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 2 · Grow in private (soil video) ───────────────────────────────── -->
+  <!-- The dark section from the Squarespace page. Its background there is a
+       Squarespace-native video that isn't extractable, so this is Julia's own
+       germination footage, supplied Dec 2026. -->
+  <section class="sg-sec sg-sec--soil sg-curved--top-up">
+    <video class="sg-soil-video" data-cg-autoplay
+           poster="/video/growth-poster.jpg"
+           preload="none" muted loop playsinline disablepictureinpicture
+           aria-hidden="true" tabindex="-1">
+      <source src="/video/growth.mp4" type="video/mp4">
+    </video>
+    <div class="sg-soil-veil" aria-hidden="true"></div>
+    <div class="sg-wrap sg-soil-inner">
+      <h2 class="sg-h2 sg-h2--light">Grow in private.<br><em>Bloom when you're ready.</em></h2>
+      <p class="sg-body sg-body--light">
+        The self-reflection tool to help you unblock creatively and become more
+        comfortable being seen and heard:
+      </p>
+      <p class="sg-body sg-body--light sg-body--em">
+        A daily talk-to-camera video that no one ever has to see.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 3 · Something happens… ─────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-curved--top-down sg-curve-from-soil">
+    <div class="sg-wrap sg-measure">
+      <h3 class="sg-h3">Something happens between your ideas and the record button?</h3>
+      <ul class="sg-bullets">
+        <li>The thought of being cringey keeps you from starting</li>
+        <li>You're trying to say it <em>“right”</em> and end up sounding like someone else. (or not saying it at all)</li>
+        <li>The second you go to record an idea, your mind goes blank.</li>
+        <li>You don't know who to be when talking to only a camera.</li>
+        <li>Overthinking leads you to post rarely (or not at all)</li>
         <li>You can hype up everyone else's work, but freeze the second it's your own.</li>
-        <li>You're worn out from performing for the algorithm, and want your creation practice to feel like it's yours.</li>
-      </ul>
-      <p class="sg-note">
-        If that sounds familiar, it's not a discipline problem. When being seen
-        doesn't feel safe, showing up consistently is hard. So here, in the Garden,
-        we'll start somewhere gentler.
-      </p>
-    </section>
-
-    <!-- ── How the challenge works ──────────────────────────────────────── -->
-    <section class="sg-section sg-section--tinted">
-      <p class="sg-eyebrow sg-eyebrow--sage">What does it entail?</p>
-      <h2 class="sg-section-title">How the three-week challenge works</h2>
-      <p class="sg-body">
-        It begins with one small ritual: a daily private video recording — just
-        you, talking to the camera.
-      </p>
-      <p class="sg-body">
-        Come as you are; Pajamas and fancy outfits welcome alike. Nobody watches
-        these but you (and even that's optional).
-      </p>
-      <ul class="sg-checklist">
-        <li>Record 3–5 minutes daily</li>
-        <li>Then, log your recording in the online platform</li>
+        <li>You record, stop, start over. And get more and more flustered.</li>
+        <li>It's been so long that “I can't do this” has started to feel like a fact.</li>
       </ul>
       <p class="sg-body">
-        That's the whole practice: three weeks of showing up to a conversation with
-        yourself with curiosity, to see what unblocks.
+        <a href="#signup" class="sg-a">The Creative's Garden</a> is the fertile soil
+        where your capacity to be seen can grow safely, and at our own self-guided pace.
       </p>
-    </section>
+    </div>
+  </section>
 
-    <!-- ── What's included ──────────────────────────────────────────────── -->
-    <section class="sg-section">
-      <h2 class="sg-section-title">What's included</h2>
-      <div class="sg-grid">
-        <div class="sg-card">
-          <h3 class="sg-card-title">Three weeks of guided practice</h3>
-          <p>Weekly group calls so you always have a next step. Meetings will be recorded in case you can't make it.</p>
-        </div>
-        <div class="sg-card">
-          <h3 class="sg-card-title">Your own private platform</h3>
-          <p>A personal login with optional daily prompts, where you log each recording and watch what shifts.</p>
-        </div>
-        <div class="sg-card">
-          <h3 class="sg-card-title">Grow in community</h3>
-          <p>Connect with peers going through the same process on the group Discord.</p>
-        </div>
-        <div class="sg-card">
-          <h3 class="sg-card-title">Optional homework</h3>
-          <p>Included is a free resource called "Seed Packets" to help you hone in on your unique curiosities and get clear on what's genuinely yours to say.</p>
+  <!-- ── 4 · Big things happen in small changes ─────────────────────────── -->
+  <section class="sg-sec sg-sec--growth">
+    <div class="sg-wrap sg-split">
+      <div class="sg-split-media">
+        <div class="sg-embed">
+          <iframe src="https://www.youtube.com/embed/qprPPoxPmDw"
+                  title="What Talking to a Camera Could Unblock for You"
+                  loading="lazy" frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen></iframe>
         </div>
       </div>
-    </section>
+      <div class="sg-split-body">
+        <h2 class="sg-h2">Big things happen in small changes</h2>
+        <p class="sg-body">
+          Recording a measly video for yourself every day seems small. When you
+          commit yourself to the process, it acts as a mirror. It shows you what
+          is currently blocking you, giving you the chance to face it. Where it
+          takes you is yours to find out. Here's where it took the ten gardeners
+          who went first.
+        </p>
+      </div>
+    </div>
+  </section>
 
-    <!-- ── The deal (price) ─────────────────────────────────────────────── -->
-    <section class="sg-section sg-section--tinted">
-      <p class="sg-eyebrow sg-eyebrow--sage">The deal</p>
-      <h2 class="sg-section-title">It's $199</h2>
-      <p class="sg-body">
-        I'm charging for this beta because I know you're more likely to do the
-        work when you've got a little skin in the game.
+  <!-- ── 5 · Three quotes ───────────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--growth sg-sec--tight">
+    <div class="sg-wrap sg-cols-3">
+      <figure class="sg-quote">
+        <blockquote>It's a way to check in with myself and feel heard by myself.</blockquote>
+        <figcaption><span class="sg-quote-name">Raquel</span><span class="sg-quote-where">Spain</span></figcaption>
+      </figure>
+      <figure class="sg-quote">
+        <blockquote>“It feels like something has been unclogged, a pipe that had been blocked for a while.”</blockquote>
+        <figcaption><span class="sg-quote-name">Francesca</span><span class="sg-quote-where">Italy</span></figcaption>
+      </figure>
+      <figure class="sg-quote">
+        <blockquote>“This process showed me that I have valuable things to share.”</blockquote>
+        <figcaption><span class="sg-quote-name">Danette</span><span class="sg-quote-where">Bozeman, USA</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ── 6 · When being seen doesn't feel safe ──────────────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-curved--top-down sg-curve-from-growth">
+    <div class="sg-wrap">
+      <h2 class="sg-h2 sg-h2--display sg-h2--sage">When being seen doesn't feel safe, showing up is tremendously hard.</h2>
+      <div class="sg-measure">
+        <p class="sg-body">
+          And yet we'll beat ourselves up when we can't show up consistently.
+          Struggling with visibility <strong>isn't a discipline problem.</strong>
+        </p>
+        <p class="sg-body">
+          Everything we're doing here is deeply connected to the nervous system.
+          Even though the stories about visibility are in your head, they still
+          affect your physical body.
+        </p>
+        <p class="sg-body">
+          So in the garden, we start practicing visibility in the safest space:
+          with you, alone, with a camera. Recordings nobody else will see.
+        </p>
+        <p class="sg-body">
+          If you're interested in growing your capacity to be seen,
+          <a href="#signup" class="sg-a">you're in the right place.</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 7 · A program crafted from my own necessity ────────────────────── -->
+  <section class="sg-sec sg-sec--bloem">
+    <div class="sg-wrap sg-split">
+      <div class="sg-split-media">
+        <!-- Was an 11.3 MB GIF on Squarespace; 190 KB of H.264 here. -->
+        <video class="sg-clip" data-cg-autoplay
+               poster="/video/platform-tour-poster.jpg"
+               preload="none" muted loop playsinline disablepictureinpicture
+               aria-label="A hand holding a phone, recording a short video to camera">
+          <source src="/video/platform-tour.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="sg-split-body">
+        <h2 class="sg-h2 sg-h2--light">A program crafted from my own necessity</h2>
+        <p class="sg-body sg-body--light">
+          I realized how much visibility impacted my nervous system after a
+          post-everyday content challenge literally left me sick for months.
+        </p>
+        <p class="sg-body sg-body--light">
+          Inspired by the morning pages practice from
+          <a href="https://www.penguinrandomhouseretail.com/book/?isbn=9780143129257" target="_blank" rel="noopener" class="sg-a sg-a--gold">The Artist's Way</a>,
+          I started recording myself every day with no plan to ever watch or post them.
+        </p>
+        <p class="sg-body sg-body--light">
+          I saw incredible results. Not only in my comfort being on camera, but
+          also in my personal life.
+          <a href="https://www.instagram.com/p/DdIECKMvhHq/" target="_blank" rel="noopener" class="sg-a sg-a--gold">I talk more about the results I saw here</a>.
+        </p>
+        <p class="sg-body sg-body--light">
+          That experiment is where this challenge came from. After testing it on
+          10 creatives around the globe, it's now ready for you.
+        </p>
+        <a href="#signup" class="sg-btn sg-btn--wine"><%= ctaShort %></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 8 · Why record videos no one will ever see? ────────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-sec--center">
+    <div class="sg-wrap">
+      <h2 class="sg-h2 sg-h2--display sg-h2--sage">Why record videos no one will ever see?</h2>
+      <div class="sg-measure">
+        <p class="sg-body">
+          Talking to yourself out loud every day shows you exactly what has been
+          keeping you quiet. Your ideas get clearer, the cringe gets quieter, and
+          the record button stops feeling like a cliff.
+        </p>
+        <p class="sg-body">
+          It's a daily practice so gentle, you'll actually do it. 100% of
+          participants completed the last round, each with unique results that
+          transformed their relationship to their voice and image.
+        </p>
+        <p class="sg-body"><strong>Here's where it took some of the first gardeners:</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 9 · Three stories ──────────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--growth">
+    <div class="sg-wrap">
+      <div class="sg-cols-3">
+        <article class="sg-story">
+          <h3 class="sg-story-title">It showed up in Hiske's <mark>online presence.</mark></h3>
+          <blockquote class="sg-story-quote sg-story-quote--bloem">
+            "It really lowered the threshold of making videos for me… now I'm
+            filming it, and I'm sharing it, even if it's not perfect."
+          </blockquote>
+          <p class="sg-body sg-body--sm">
+            Hiske was used to sharing on her stories, but the idea of reels felt
+            permanent and scary. This process helped her stop overthinking her
+            reels. She posted nine times on her feed that month, something she
+            hadn't done in a long while. She even posted a video about
+            perfectionism with bad audio and bad lighting, and saw the lowered
+            threshold as a success. "I just posted it."
+          </p>
+        </article>
+        <article class="sg-story">
+          <h3 class="sg-story-title">It showed up in Danette's <mark>self-concept.</mark></h3>
+          <blockquote class="sg-story-quote sg-story-quote--sage">
+            "I don't stick with things… especially challenges or programs I buy
+            online. I usually don't even start them."
+          </blockquote>
+          <p class="sg-body sg-body--sm">
+            But this time, Danette finished. And that same month, she had her
+            most consistent stretch at the gym ever: 19 out of 25 days. "A bunch
+            of things I've never been able to be consistent with got consistent
+            this month." Really big things can start happening when you keep one
+            small promise to yourself.
+          </p>
+        </article>
+        <article class="sg-story">
+          <h3 class="sg-story-title">It showed up in Nicole's <mark>viral post.</mark></h3>
+          <blockquote class="sg-story-quote sg-story-quote--bloem">
+            "I hadn't posted for months… and I did all of a sudden get the urge
+            to during this challenge."
+          </blockquote>
+          <p class="sg-body sg-body--sm">
+            Nicole felt the pull to share a story she'd been sitting on for
+            months, about someone she'd watched grow. It reached more people than
+            any post she'd made before. "It felt aligned. It ended up being good
+            for everybody involved." Visibility that helps you spread a mission
+            you care about matters so much more than any vanity metrics. What if
+            this process helps orient you to what is yours to share?
+          </p>
+        </article>
+      </div>
+      <p class="sg-center"><a href="#signup" class="sg-btn sg-btn--wine"><%= ctaNow %></a></p>
+    </div>
+  </section>
+
+  <!-- ── 10 · How the workshop works ───────────────────────────────────── -->
+  <section class="sg-sec sg-sec--cream sg-sec--center">
+    <div class="sg-wrap">
+      <h2 class="sg-h2 sg-h2--sage">How the workshop works</h2>
+      <div class="sg-cols-3 sg-cols-3--steps">
+        <div class="sg-step">
+          <h4 class="sg-step-title">1. Record</h4>
+          <p class="sg-body sg-body--sm">
+            For 3 weeks, you'll talk, unscripted, to your camera. It is not meant
+            to be useful or “good.” Consider it a mind dump; share what's on your
+            heart, on your mind, whatever comes. Nobody needs to watch it, not
+            even you.
+          </p>
+        </div>
+        <div class="sg-step">
+          <img src="/images/sales/greenhouse-laptop.png" alt="The greenhouse log open on a laptop"
+               class="sg-step-img" width="600" height="375" loading="lazy">
+          <h4 class="sg-step-title">2. Log</h4>
+          <p class="sg-body sg-body--sm">
+            Write a few reflections on what you talked about and how it felt in
+            your body in your private
+            <a href="https://youtu.be/B44LI0Sx-xs?si=xLAfpXYbcEq5RDAb" target="_blank" rel="noopener" class="sg-a">greenhouse</a>.
+          </p>
+        </div>
+        <div class="sg-step">
+          <h4 class="sg-step-title">3. Gather</h4>
+          <p class="sg-body sg-body--sm">
+            Three times along the way, we meet as a group. It's your chance to
+            connect with others going through the same process and ask me your
+            questions. Group calls will be recorded in case you can't make it.
+          </p>
+        </div>
+      </div>
+      <p class="sg-center">
+        <a href="https://youtu.be/HEsdCWNT7bM?si=lmA7JZlb5PsW-SeE" target="_blank" rel="noopener"
+           class="sg-btn sg-btn--sage">More about the daily practice</a>
       </p>
-      <p class="sg-body">
-        I'm genuinely curious whether this process works for other people, and
-        you'd be helping me figure out what works and what doesn't.
-      </p>
-    </section>
+    </div>
+  </section>
 
-    <!-- ── Signup form (bottom) ─────────────────────────────────────────── -->
-    <section class="sg-section sg-signup">
-      <%- include('partials/signup-form', { sfx: '', showError: false }) %>
-    </section>
+  <!-- ── 11 · A bonus for finishing ─────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--bloem">
+    <div class="sg-wrap sg-split">
+      <div class="sg-split-media">
+        <!-- Was a 6 MB GIF on Squarespace; 99 KB here. -->
+        <video class="sg-clip sg-clip--portrait" data-cg-autoplay
+               poster="/video/butterfly-poster.jpg"
+               preload="none" muted loop playsinline disablepictureinpicture
+               aria-hidden="true" tabindex="-1">
+          <source src="/video/butterfly.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="sg-split-body">
+        <h2 class="sg-h2 sg-h2--display sg-h2--light">A bonus for finishing</h2>
+        <p class="sg-body sg-body--light">
+          Log at least 18 of the 21 days, and you'll get a free 45-minute
+          one-on-one call with me. ($175 value) We'll look at what came up for
+          you and where you might go next.
+        </p>
+        <p class="sg-body sg-body--light">
+          Why not all 21 days? This isn't about unbroken streaks. I want you to
+          get curious about your capacity. Miss a day when life happens. Then
+          come back.
+        </p>
+      </div>
+    </div>
+  </section>
 
-    <footer class="sg-footer">
-      A content creation course by
-      <a href="https://www.meibostouch.com/the-creatives-garden" target="_blank" rel="noopener" class="sg-link">The Meibos Touch</a>.
-      <br>
-      <a href="/privacy" class="sg-link">Privacy Policy</a> ·
-      <a href="/terms" class="sg-link">Terms</a> ·
-      <a href="/accessibility" class="sg-link">Accessibility</a><% if (locals.facebookPixelId) { %> ·
-      <a href="#" data-cg-consent-reopen class="sg-link">Cookie preferences</a><% } %>
-    </footer>
+  <!-- ── 12 · Built for the days you don't feel like it ─────────────────── -->
+  <section class="sg-sec sg-sec--blank sg-sec--center sg-curved--top-down sg-curve-from-bloem">
+    <div class="sg-wrap">
+      <p class="sg-eyebrow">The small daily ask you'll actually do</p>
+      <h2 class="sg-h2 sg-h2--display">Built for the days you “don't feel like it.”</h2>
+      <div class="sg-measure sg-measure--left">
+        <p class="sg-body">
+          What if we create a content creation process customized just for you?
+          In order to do that, we have to figure out what it looks like to record
+          on the days you <em>don't</em> want to.
+        </p>
+        <p class="sg-body">That includes the days where:</p>
+        <ul class="sg-bullets">
+          <li>You don't think you have anything to say</li>
+          <li>You're still in your pj's</li>
+          <li>There's a lot going on, and it feels like you have no time</li>
+        </ul>
+        <p class="sg-body">
+          That being said, you're a human, not a content machine. If there's ever
+          a day when you <em>really</em> don't want to… don't. The whole purpose
+          of this task is to create in sync with your nervous system. That means
+          finding out what it is and isn't willing to do at this stage of being seen.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 13 · FAQ ───────────────────────────────────────────────────────── -->
+  <!-- <details>/<summary> rather than a scripted accordion: it opens with the
+       keyboard, it is findable with the browser's own in-page search, and it
+       works with JavaScript off. -->
+  <section class="sg-sec sg-sec--cream sg-curved--top-down sg-curve-from-blank">
+    <div class="sg-wrap sg-split sg-split--faq">
+      <div class="sg-split-body sg-split-body--first">
+        <h3 class="sg-h3 sg-h3--faq">Frequently Asked Questions</h3>
+      </div>
+      <div class="sg-faq">
+        <details class="sg-faq-item" open>
+          <summary>I'm terrified of being on camera. Is this for me?</summary>
+          <p>My friend. Yes!!!!! You're definitely in the right place. These recordings are just for you, so there's no safer place to experiment with your voice.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>What if I miss a day?</summary>
+          <p>Honestly? Skipping a day is part of the practice. Trying to do anything every single day is an idealistic (and often unrealistic) goal. This isn't about unbroken streaks. Life happens. Miss a day, then come back. That's the practice. You only need 18 of the 21 days to earn your free one-on-one call, so I have built some flexibility into this process.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>Do I have to post anything?</summary>
+          <p>Nope, it's not necessary. Nothing you record leaves your phone unless you want it to. Some people find themselves posting more along the way. Some don't. Both are wins.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>I've burned out on daily content challenges before. How is this different?</summary>
+          <p>Same, twin. I built this system after being burnt out on a daily posting challenge. It was unsustainable for me then, and I needed a stepping stone to get there. The garden is the stepping stone. Here, the daily part is private, takes a few minutes, and asks nothing of the algorithm.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>I'm not trying to be an influencer. Is this still for me?</summary>
+          <p>Absolutely. You don't need to want to be an influencer to gain valuable insights from this process. Visibility comes in many forms. Several people have come to the garden solely to practice communicating their ideas in their second (or fifth) languages. Some people want to get more comfortable in front of a camera so that they can lead their own online communities. We don't care about vanity metrics. If you just want to feel more like yourself on camera, or keep one promise to yourself, this is for you.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>Do I need to be a certain kind of creative?</summary>
+          <p>All humans are inherently creative. Painters, musicians, entrepreneurs, moms, dentists. You belong here.</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>How much time does it take?</summary>
+          <p>About 5 to 10 minutes a day to record and log, plus three group calls over the challenge (all optional and recorded).</p>
+        </details>
+        <details class="sg-faq-item">
+          <summary>What do I need?</summary>
+          <p>A phone or camera and internet access. We're keeping it as simple as possible. No lighting, no backdrop, no microphone required. However, if you're worried about storage space, an external hard drive may be helpful. You can record videos straight to the external drive and keep the files off of your phone.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 14 · Final pitch ───────────────────────────────────────────────── -->
+  <section class="sg-sec sg-sec--sage sg-curved--top-down sg-curve-from-cream">
+    <div class="sg-wrap sg-split">
+      <div class="sg-split-media">
+        <img src="/images/sales/garden-circle-white.png" alt=""
+             class="sg-badge sg-badge--white" width="440" height="440" loading="lazy">
+      </div>
+      <div class="sg-split-body">
+        <h2 class="sg-h2 sg-h2--light">See what opens up when the ideas in your head finally have somewhere to go</h2>
+        <p class="sg-kicker">Starts January 14th<br>Bonus - Free 1:1 call when you finish</p>
+        <p class="sg-price sg-price--light">$199</p>
+        <p class="sg-body sg-body--light">
+          Three weeks. A few private minutes a day. A group of creatives doing it
+          alongside you. And a guide who knows exactly how it feels to work
+          through stubborn visibility blocks.
+        </p>
+        <p class="sg-included-label sg-included-label--light">Included:</p>
+        <ul class="sg-bullets sg-bullets--light">
+          <li>Your own online greenhouse to log recordings and track progress</li>
+          <li>Resource to help unearth what is uniquely yours to talk about (Seed Packets)</li>
+          <li>Grow in community with other creatives with a private group chat</li>
+          <li>Three live group calls (recorded if you can't make it)</li>
+          <li>A free 45-minute one-on-one call when you log 18 of 21 days ($175 value)</li>
+        </ul>
+        <p class="sg-body sg-body--light">Kickoff call January 13th; daily practice starts January 14th.</p>
+        <a href="#signup" class="sg-btn sg-btn--cream"><%= ctaFinal %></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 15 · The signup form ───────────────────────────────────────────── -->
+  <!-- Not on the Squarespace page: there, every button above left for
+       creativesgarden.com/signup. This is where they land now. -->
+  <section class="sg-sec sg-sec--cream" id="signup">
+    <div class="sg-wrap sg-wrap--narrow">
+      <%- include('partials/signup-form', { sfx: '', showError: true }) %>
+    </div>
+  </section>
 
   </main>
+
+  <footer class="sg-footer">
+    <div class="sg-wrap">
+      A content creation course by
+      <a href="https://www.meibostouch.com" target="_blank" rel="noopener" class="sg-a">The Meibos Touch</a>.
+      <br>
+      <a href="/privacy" class="sg-a">Privacy Policy</a> ·
+      <a href="/terms" class="sg-a">Terms</a> ·
+      <a href="/accessibility" class="sg-a">Accessibility</a><% if (locals.facebookPixelId) { %> ·
+      <a href="#" data-cg-consent-reopen class="sg-a">Cookie preferences</a><% } %>
+    </div>
+  </footer>
 
   <script>
     // Pass the user's IANA timezone so their course_start_date matches their
@@ -172,9 +601,43 @@
   </script>
 
   <script>
+    // Looping clips on this page are decoration, not content, so they carry no
+    // `autoplay` attribute and `preload="none"`: nothing is fetched until the
+    // clip is about to be on screen, and a reader who asked for less motion
+    // never downloads it at all — they keep the poster frame.
+    (function () {
+      var clips = document.querySelectorAll('video[data-cg-autoplay]');
+      if (!clips.length) return;
+
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (still && still.matches) return;
+
+      if (!('IntersectionObserver' in window)) {
+        clips.forEach(function (v) { v.preload = 'auto'; v.play().catch(function () {}); });
+        return;
+      }
+
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            e.target.preload = 'auto';
+            // Safari rejects play() if the element isn't fully muted yet; set
+            // it again, then ignore refusals.
+            e.target.muted = true;
+            e.target.play().catch(function () {});
+          } else {
+            e.target.pause();
+          }
+        });
+      }, { rootMargin: '200px 0px' });
+
+      clips.forEach(function (v) { io.observe(v); });
+    })();
+  </script>
+
+  <script>
     // Waitlist forms (shown only when the cohort is full). Posts to /api/waitlist,
-    // which tags the contact in Mailchimp. The form appears at the top and bottom
-    // of the page, so wire every copy; no-op when none are present.
+    // which tags the contact in Mailchimp. No-op when none are present.
     (function () {
       var forms = document.querySelectorAll('.sg-waitlist-form');
       if (!forms.length) return;

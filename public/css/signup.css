@@ -1,300 +1,651 @@
-/* ─── Signup / free-challenge page ───────────────────────────────────────── */
-/* Deliberately different from the split-panel login: a single, centered,
-   scrollable marketing column on the warm pearl background. */
+/* ─── The sales page (/) ─────────────────────────────────────────────────── */
+/* A copy of the Squarespace page at meibostouch.com/the-creatives-garden
+   (Julia, Dec 2026) — same sections, order, copy and colours. See the comment
+   at the top of views/signup.ejs for what deliberately differs.
+
+   Everything here is scoped to .signup-body. The storefront and the signed-in
+   product share brand tokens but not styling: a global --color-wine or a
+   restyled .btn-primary would leak into the dashboard. */
 
 .signup-body {
+  /* Sampled from the Squarespace page. The first four are the app's own
+     tokens under the names that page uses for them; the rest are new. */
+  --sg-blank:      #FAFAFA;   /* --color-blank-page  */
+  --sg-growth:     #E6EBE0;   /* --color-new-growth  */
+  --sg-bloem:      #705C6C;   /* --color-bloem       */
+  --sg-ink:        #100F10;   /* --color-ink-stained */
+
+  --sg-cream:      #FBF2DF;   /* warmer than the app's pearl (#F2EEE3) */
+  --sg-wine:       #A64458;   /* the "Join the experience" button      */
+  --sg-wine-deep:  #8E3A4B;
+  --sg-gold:       #F6C95C;   /* --color-apricity; the text highlights  */
+
+  /* Squarespace's green is #75846C. Cream text on it computes to 3.6:1 —
+     under the 4.5:1 body text needs — so anywhere cream sits ON the green
+     (the closing pitch, a quote card, the sage button) this slightly deeper
+     one is used instead: 4.6:1, and indistinguishable side by side. The
+     original stays in play for green text on a light background, where it
+     was never the problem. */
+  --sg-sage:       #76856C;   /* --color-understory; text on light bgs */
+  --sg-sage-deep:  #657359;   /* backgrounds under cream text          */
+
+  /* The struck-out word in the headline. Squarespace's #AD9FAA is 2.3:1 on
+     the cream — it fails even the 3:1 that large text gets, and a headline
+     is not decoration just because half of it is crossed out. 3.3:1 here,
+     still reading as the retired half of the line. */
+  --sg-faded:      #93808E;
+
   min-height: 100vh;
-  background: var(--color-pearl);
+  background: var(--sg-blank);
+  color: var(--sg-ink);
 }
 
-.sg-page {
-  max-width: 640px;
+/* ─── Shell ──────────────────────────────────────────────────────────────── */
+.sg-wrap {
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 0 2.5rem;
 }
+.sg-wrap--narrow { max-width: 620px; }
+.sg-measure { max-width: 46rem; margin-left: auto; margin-right: auto; }
+.sg-center { text-align: center; margin: 2.5rem 0 0; }
+/* A narrow column that stays left-aligned inside a centred section. */
+.sg-measure--left { text-align: left; }
+
+.sg-sec {
+  position: relative;
+  padding: 5.5rem 0;
+  /* The curved dividers are over-wide ellipses that hang past both edges; this
+     trims the sideways overhang at source. `clip` on one axis only, so the
+     vertical overhang — which IS the arc — still shows. `hidden` would force
+     the other axis to `auto` and clip the arc away. Clipping on <body> instead
+     would not work: overflow on <body> propagates to the viewport. */
+  overflow-x: clip;
+}
+.sg-sec--tight { padding-top: 1.5rem; }
+.sg-sec--center { text-align: center; }
+
+/* Each variant publishes its own colour so the curved dividers below can
+   reuse it without repeating the hex. */
+.sg-sec--blank  { --sg-sec-bg: var(--sg-blank);      background: var(--sg-sec-bg); }
+.sg-sec--cream  { --sg-sec-bg: var(--sg-cream);      background: var(--sg-sec-bg); }
+.sg-sec--growth { --sg-sec-bg: var(--sg-growth);     background: var(--sg-sec-bg); }
+.sg-sec--bloem  { --sg-sec-bg: var(--sg-bloem);      background: var(--sg-sec-bg); }
+.sg-sec--sage   { --sg-sec-bg: var(--sg-sage-deep);  background: var(--sg-sec-bg); }
+.sg-sec--soil   { --sg-sec-bg: #1A1512;              background: var(--sg-sec-bg); }
+
+/* ─── Curved section dividers ────────────────────────────────────────────── */
+/* Squarespace draws these with a generated clip-path. An over-wide ellipse in
+   a section colour gets the same arc in two lines.
+
+   Both variants hang off the ::before of the section BELOW the boundary, never
+   the one above it. That is the whole trick: a pseudo-element of a later
+   sibling paints over an earlier one for free, so two curved sections in a row
+   can't erase each other — which is exactly what happened when the arc lived
+   on ::after and leaned on z-index.
+
+     --top-up    this section's own colour bulging up into the one above
+                 (boundary arcs with its centre HIGHER)
+     --top-down  the colour above bulging down into this one
+                 (boundary arcs with its centre LOWER) */
+.sg-curved--top-up::before,
+.sg-curved--top-down::before {
+  content: "";
+  position: absolute;
+  top: -36px;
+  left: -10%;
+  width: 120%;
+  height: 72px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.sg-curved--top-up::before   { background: var(--sg-sec-bg); }
+.sg-curved--top-down::before { background: var(--sg-curve-above); }
+
+.sg-curve-from-blank  { --sg-curve-above: var(--sg-blank); }
+.sg-curve-from-cream  { --sg-curve-above: var(--sg-cream); }
+.sg-curve-from-growth { --sg-curve-above: var(--sg-growth); }
+.sg-curve-from-bloem  { --sg-curve-above: var(--sg-bloem); }
+.sg-curve-from-soil   { --sg-curve-above: #1A1512; }
 
 /* ─── Top bar ────────────────────────────────────────────────────────────── */
-/* This page became the site's front door (Dec 2026), so a gardener coming back
-   to log in arrives here too. The bar keeps "Sign in" reachable without
-   scrolling, and holds the logo that used to sit inside the hero. It is NOT
-   sticky on purpose — a fixed bar over a long sales page eats phone screen
+/* NOT sticky on purpose — a fixed bar over a page this long eats phone screen
    height for the whole scroll to save one tap. */
 .sg-topbar {
+  background: var(--sg-blank);
+  padding: 1.5rem 0 0;
+}
+.sg-topbar-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 2.25rem;
 }
-
-.sg-topbar-brand {
-  display: block;
-  line-height: 0;
-  flex-shrink: 0;
-}
+.sg-topbar-brand { display: block; line-height: 0; flex-shrink: 0; }
+/* The circle mark, so it is sized as a square. Width and height are both set
+   (not width + auto) because the PNG is 1092x1120 — a hair taller than wide —
+   and a 4px wobble in the bar's height as it loads is visible on a page that
+   opens with it. */
 .sg-topbar-logo {
   display: block;
-  width: 100%;
-  max-width: 132px;
-  height: auto;
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
 }
 
+/* The green pill. Solid rather than outlined on purpose: this is the one
+   thing a returning gardener is looking for on a page otherwise aimed at
+   strangers, so it should read as a button at a glance.
+
+   White text (Julia, Dec 2026), which forces the darker green underneath:
+   white on --sg-sage (#76856C) is 3.93:1, under the 4.5:1 small-text floor,
+   while white on --sg-sage-deep (#657359) is 5.06:1. Hover therefore goes
+   DARKER — the opposite of what this pill did while its text was ink, where
+   anything darker pushed the ink back under. */
 .sg-topbar-signin {
   flex-shrink: 0;
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--color-bloem);
+  letter-spacing: 0.03em;
+  color: #FFFFFF;
+  background: var(--sg-sage-deep);
   text-decoration: none;
-  padding: 0.45rem 0.95rem;
-  border: 1px solid rgba(112, 92, 108, 0.3);
+  padding: 0.55rem 1.25rem;
+  border: 1px solid var(--sg-sage-deep);
   border-radius: 999px;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 .sg-topbar-signin:hover,
-.sg-topbar-signin:focus-visible {
-  background: var(--color-bloem);
-  border-color: var(--color-bloem);
-  color: var(--color-pearl);
-}
+.sg-topbar-signin:focus-visible { background: #55614B; border-color: #55614B; }
+.sg-topbar-signin:active { transform: translateY(1px); }
 
-@media (max-width: 420px) {
-  .sg-topbar { margin-bottom: 1.75rem; }
-  .sg-topbar-logo { max-width: 108px; }
-  .sg-topbar-signin { font-size: 0.78rem; padding: 0.4rem 0.8rem; }
+/* ─── Two-column split ───────────────────────────────────────────────────── */
+.sg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 3.5rem;
+  align-items: center;
 }
+/* The hero is one column now that the circle badge lives in the top bar. The
+   measure is wider than .sg-measure because the bullet list wants the room. */
+.sg-hero-body { max-width: 54rem; }
+.sg-split--faq  { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); align-items: start; }
+.sg-split-media { display: flex; justify-content: center; }
 
-/* ─── Hero ───────────────────────────────────────────────────────────────── */
-.sg-hero { text-align: center; }
+.sg-cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3rem;
+  text-align: left;
+}
+.sg-cols-3--steps { margin-top: 2.5rem; }
 
-.sg-logo-link {
-  display: block;
-  width: fit-content;
-  margin: 0 auto 1.75rem;
-  line-height: 0;
+/* ─── Type ───────────────────────────────────────────────────────────────── */
+.sg-h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 5vw, 3.9rem);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--sg-bloem);
+  margin: 0 0 0.9rem;
 }
-.sg-logo {
-  display: block;
-  width: 100%;
-  max-width: 150px;
-  height: auto;
+.sg-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.8vw, 2.3rem);
+  font-weight: 400;
+  line-height: 1.18;
+  color: var(--sg-bloem);
+  margin: 0 0 1.1rem;
 }
+/* The oversized centred headings ("Why record videos no one will ever see?").
+   Sage on the near-white is 3.8:1 — fine at this size, which is why it is
+   only used here and not on body text. */
+.sg-h2--display {
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  line-height: 1.1;
+  text-align: center;
+  max-width: 20ch;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 1.75rem;
+}
+.sg-h2--sage  { color: var(--sg-sage); }
+.sg-h2--light { color: var(--sg-cream); }
+.sg-h2--light em { font-style: italic; }
+
+.sg-h3 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--sg-bloem);
+  margin: 0 0 1.25rem;
+}
+.sg-h3--faq { font-size: 1.25rem; margin: 0; }
 
 .sg-eyebrow {
   font-family: var(--font-body);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-curiositys-kiss);
-  margin: 0 0 0.75rem;
-}
-.sg-eyebrow--sage { color: var(--color-understory); }
-
-.sg-hero-title {
-  font-family: var(--font-display);
-  font-size: 2.6rem;
-  font-weight: 400;
-  line-height: 1.12;
-  color: var(--color-ink-stained);
-  margin: 0 0 1.1rem;
-}
-
-.sg-hero-sub {
-  font-family: var(--font-body);
-  font-size: 1.02rem;
-  font-weight: 300;
-  line-height: 1.6;
-  color: rgba(16, 15, 16, 0.75);
-  max-width: 34rem;
-  margin: 0 auto 1.75rem;
-}
-
-.sg-hero-cta {
-  display: inline-block;
-  width: auto;
-  text-decoration: none;
-  padding: 0.85rem 2rem;
-  font-size: 0.95rem;
-  letter-spacing: 0.03em;
-}
-
-.sg-signin-line {
-  font-family: var(--font-body);
   font-size: 0.88rem;
   font-weight: 300;
-  color: rgba(16, 15, 16, 0.6);
-  margin: 1rem 0 0;
-  text-align: center;
-}
-.sg-link {
-  color: var(--color-bloem);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.sg-link:hover { opacity: 0.75; }
-
-/* ─── Sections ───────────────────────────────────────────────────────────── */
-.sg-section {
-  margin-top: 3rem;
-  padding-top: 2.5rem;
-  border-top: 1px solid rgba(112, 92, 108, 0.14);
-}
-.sg-section--tinted {
-  background: var(--color-new-growth);
-  border: 1px solid rgba(118, 133, 108, 0.25);
-  border-radius: 16px;
-  padding: 2rem 1.75rem;
-  border-top: 1px solid rgba(118, 133, 108, 0.25);
-}
-
-.sg-section-title {
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  font-weight: 400;
-  color: var(--color-ink-stained);
-  margin: 0 0 1.25rem;
-  line-height: 1.2;
+  color: rgba(16, 15, 16, 0.7);
+  margin: 0 0 1rem;
 }
 
 .sg-body {
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: 300;
-  line-height: 1.65;
-  color: rgba(16, 15, 16, 0.8);
+  line-height: 1.7;
+  color: rgba(16, 15, 16, 0.82);
+  margin: 0 0 1.15rem;
+}
+.sg-body--sm    { font-size: 0.94rem; }
+.sg-body--em    { font-style: italic; }
+.sg-body--light { color: rgba(251, 242, 223, 0.92); }
+.sg-body strong { font-weight: 700; }
+
+/* The highlighted band behind "21-day Visibility Workshop". inline so the
+   band hugs the text rather than stretching the column. */
+.sg-banner {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--sg-bloem);
+  background: #F2EDE1;
+  padding: 0.15em 0.35em;
+  margin: 0 0 1.75rem;
+}
+
+.sg-price {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--sg-ink);
+  margin: 1.75rem 0 0.9rem;
+}
+.sg-price--light { color: var(--sg-cream); font-weight: 400; font-size: 1.05rem; }
+
+.sg-kicker {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--sg-cream);
   margin: 0 0 1rem;
 }
-.sg-body:last-child { margin-bottom: 0; }
 
-.sg-note {
+.sg-included-label {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-style: italic;
+  color: rgba(16, 15, 16, 0.75);
+  margin: 0 0 0.6rem;
+}
+.sg-included-label--light { color: rgba(251, 242, 223, 0.85); }
+
+.sg-bullets {
+  margin: 0 0 1.25rem;
+  padding-left: 1.4rem;
+  list-style: disc;
+}
+.sg-bullets li {
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+  font-weight: 300;
+  line-height: 1.65;
+  color: rgba(16, 15, 16, 0.82);
+  margin-bottom: 0.5rem;
+}
+.sg-bullets--light li { color: rgba(251, 242, 223, 0.92); }
+
+/* ─── Links ──────────────────────────────────────────────────────────────── */
+/* .sg-link is the name the signup-form partial uses; .sg-a is this page's.
+   Same rule so the two never drift. */
+.sg-a, .sg-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.sg-a:hover, .sg-link:hover { opacity: 0.72; }
+.sg-link { color: var(--sg-bloem); }
+
+/* Gold links on the bloem panels. Squarespace uses apricity (#F6C95C), which
+   is 3.9:1 on bloem — short of the 4.5:1 a body-size link needs. This paler
+   gold is 4.7:1 and still reads as the same accent. */
+.sg-a--gold { color: #FAE0A0; }
+
+/* ─── The struck-out word ────────────────────────────────────────────────── */
+.sg-strike {
+  position: relative;
+  display: inline-block;
+  color: var(--sg-faded);
+}
+.sg-strike-line {
+  position: absolute;
+  left: -7%;
+  width: 114%;          /* overshoots the word at both ends, as a pen would */
+  top: 57%;             /* through the x-height, not the ascenders */
+  height: 0.55em;
+  transform: translateY(-50%);
+  color: var(--sg-wine);
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+.sg-btn {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  padding: 0.95rem 2.4rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  margin-top: 0.75rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.sg-btn:active { transform: translateY(1px); }
+/* This one has the green band right under it, so it needs a little more air
+   below the paragraph it follows and a clear gap before the band. */
+.sg-btn--spot { margin-top: 1.25rem; }
+
+.sg-btn--wine  { background: var(--sg-wine); border-color: var(--sg-wine); color: var(--sg-cream); }
+.sg-btn--wine:hover,
+.sg-btn--wine:focus-visible { background: var(--sg-wine-deep); border-color: var(--sg-wine-deep); }
+
+.sg-btn--sage  { background: var(--sg-sage-deep); border-color: var(--sg-sage-deep); color: var(--sg-cream); }
+.sg-btn--sage:hover,
+.sg-btn--sage:focus-visible { background: #55614B; border-color: #55614B; }
+
+.sg-btn--cream { background: var(--sg-cream); border-color: var(--sg-cream); color: var(--sg-bloem); }
+.sg-btn--cream:hover,
+.sg-btn--cream:focus-visible { background: #fff; border-color: #fff; }
+
+/* ─── The full-bleed green band in the hero ──────────────────────────────── */
+/* White text (Julia, Dec 2026), which sets the green: white on the #76856C she
+   first named is 3.93:1, under the 4.5:1 floor for a paragraph; on this one it
+   is 5.06:1. --sg-sec-bg is published like every other section variant so a
+   curved divider could hang off it later. */
+.sg-does {
+  --sg-sec-bg: var(--sg-sage-deep);
+  background: var(--sg-sec-bg);
+  color: #FFFFFF;
+  padding: 3.75rem 0;
+  text-align: center;
+}
+.sg-does-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.75rem;
+}
+.sg-does-item { max-width: 22rem; margin: 0 auto; }
+
+/* The three headings are different lengths, so one wraps to two lines and the
+   paragraph under it starts lower than its neighbours'. Subgrid puts icon,
+   heading and paragraph on shared rows so all three columns line up. Guarded
+   by @supports because the fallback (plain flow, ragged) is fine and the
+   grid-row span on its own would not be. */
+@media (min-width: 901px) {
+  @supports (grid-template-rows: subgrid) {
+    .sg-does-list {
+      grid-template-rows: auto auto auto;
+      /* The row gap would otherwise open up between icon, heading and
+         paragraph as well as between the columns; the spacing inside a column
+         comes from their own margins. */
+      row-gap: 0;
+    }
+    .sg-does-item {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 3;
+    }
+  }
+}
+
+/* currentColor so the icon can never drift from the text beside it. The
+   stroke is unscaled: these are drawn on a 40-unit grid and displayed at 40px,
+   so a 1.6 stroke is 1.6px — thin, matching the badge. */
+.sg-does-icon {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sg-does-h {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #FFFFFF;
+  margin: 0 0 0.6rem;
+}
+.sg-does-p {
+  font-family: var(--font-body);
+  font-size: 0.93rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+/* The hero is split either side of the band, so the two halves must not read
+   as two sections: the top half keeps its full padding, the bottom half loses
+   most of its own so the band sits inside the hero rather than between two. */
+.sg-hero { padding-bottom: 3.25rem; }
+.sg-hero-cont { padding-top: 3.25rem; }
+
+/* ─── Media ──────────────────────────────────────────────────────────────── */
+.sg-badge {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+.sg-badge--white { max-width: 210px; }
+
+/* Aspect ratios are fixed so nothing reflows as the clips load. */
+.sg-clip {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  aspect-ratio: 751 / 748;
+  background: var(--sg-growth);
+}
+.sg-clip--portrait {
+  max-width: 230px;
+  aspect-ratio: 300 / 400;
+  border-radius: 14px;
+}
+
+.sg-step-img {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto 1.25rem;
+}
+
+.sg-embed {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--sg-ink);
+}
+.sg-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* ─── Soil band ──────────────────────────────────────────────────────────── */
+/* Squarespace's version of this section uses a native video background that
+   isn't extractable, so the footage here is Julia's own. */
+.sg-sec--soil { padding: 7rem 0; }
+.sg-soil-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The sprout sits low in frame and its top third is a lit backdrop; nudged
+     down so dark soil, not the bright topsoil line, sits behind the text. */
+  object-position: 50% 70%;
+}
+/* Darker at the left, where the text is, fading across the sprout. Keeps the
+   cream above 7:1 over the whole frame rather than only most of it. */
+.sg-soil-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(16, 15, 16, 0.86) 0%, rgba(16, 15, 16, 0.62) 55%, rgba(16, 15, 16, 0.5) 100%);
+}
+.sg-soil-inner { position: relative; z-index: 2; max-width: 1180px; }
+.sg-soil-inner .sg-body { max-width: 34rem; }
+/* Above the video and veil, so the arc reads as the section's own edge. */
+.sg-sec--soil::before { z-index: 3; }
+
+/* ─── Three short quotes ─────────────────────────────────────────────────── */
+.sg-quote { margin: 0; }
+.sg-quote blockquote {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 400;
+  line-height: 1.25;
+  /* 3.3:1 on the pale green — large-text AA. Not used below this size. */
+  color: var(--sg-sage);
+  margin: 0 0 1rem;
+}
+.sg-quote figcaption { font-family: var(--font-body); line-height: 1.5; }
+.sg-quote-name {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: rgba(16, 15, 16, 0.8);
+}
+.sg-quote-where {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 300;
+  font-style: italic;
+  color: rgba(16, 15, 16, 0.65);
+}
+
+/* ─── Three stories ──────────────────────────────────────────────────────── */
+.sg-story-title {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--sg-ink);
+  margin: 0 0 1rem;
+}
+/* The gold marker Squarespace puts under the last few words. Ink on apricity,
+   so it stays high contrast. */
+.sg-story-title mark {
+  background: var(--sg-gold);
+  color: var(--sg-ink);
+  padding: 0.05em 0.1em;
+}
+.sg-story-quote {
   font-family: var(--font-body);
   font-size: 0.95rem;
   font-weight: 300;
   font-style: italic;
-  line-height: 1.6;
-  color: rgba(16, 15, 16, 0.62);
-  margin: 1.25rem 0 0;
+  line-height: 1.7;
+  color: var(--sg-cream);
+  margin: 0 0 1.5rem;
+  padding: 1.5rem 1.6rem;
 }
+.sg-story-quote--bloem { background: var(--sg-bloem); }
+.sg-story-quote--sage  { background: var(--sg-sage-deep); }
 
-.sg-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.sg-list li {
-  position: relative;
-  padding-left: 1.6rem;
-  margin-bottom: 0.85rem;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 300;
-  line-height: 1.55;
-  color: rgba(16, 15, 16, 0.8);
-}
-.sg-list li::before {
-  content: "";
-  position: absolute;
-  left: 0.15rem;
-  top: 0.62em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-curiositys-kiss);
-}
-
-/* Checklist inside the "how it works" box. */
-.sg-checklist {
-  list-style: none;
-  padding: 0;
-  margin: 0.25rem 0 1.25rem;
-}
-.sg-checklist li {
-  position: relative;
-  padding-left: 1.9rem;
-  margin-bottom: 0.5rem;
-  font-family: var(--font-body);
-  font-size: 1rem;
+/* ─── Steps ──────────────────────────────────────────────────────────────── */
+.sg-step { text-align: left; }
+.sg-step-title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
   font-weight: 400;
-  line-height: 1.5;
-  color: rgba(16, 15, 16, 0.82);
-}
-.sg-checklist li:last-child { margin-bottom: 0; }
-.sg-checklist li::before {
-  content: "☑";
-  position: absolute;
-  left: 0;
-  top: -0.05em;
-  color: var(--color-understory);
-  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--sg-sage);
+  margin: 0 0 0.75rem;
 }
 
-/* ─── Included grid ──────────────────────────────────────────────────────── */
-.sg-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-.sg-card {
-  background: var(--color-blank-page);
-  border: 1px solid rgba(112, 92, 108, 0.16);
-  border-radius: 12px;
-  padding: 1.25rem 1.35rem;
-}
-.sg-card-title {
+/* ─── FAQ ────────────────────────────────────────────────────────────────── */
+.sg-faq { border-top: 1px solid rgba(112, 92, 108, 0.3); }
+.sg-faq-item { border-bottom: 1px solid rgba(112, 92, 108, 0.3); }
+.sg-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 1rem 0;
   font-family: var(--font-body);
   font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--color-ink-stained);
-  margin: 0 0 0.4rem;
-}
-.sg-card p {
-  font-family: var(--font-body);
-  font-size: 0.9rem;
   font-weight: 300;
-  line-height: 1.55;
-  color: rgba(16, 15, 16, 0.72);
-  margin: 0;
+  color: var(--sg-ink);
+}
+.sg-faq-item summary::-webkit-details-marker { display: none; }
+.sg-faq-item summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: rgba(16, 15, 16, 0.55);
+}
+.sg-faq-item[open] summary::after { content: "–"; }
+.sg-faq-item summary:focus-visible { outline: 2px solid var(--sg-bloem); outline-offset: 2px; }
+.sg-faq-item p {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: rgba(16, 15, 16, 0.78);
+  margin: 0 0 1.25rem;
+  max-width: 48rem;
 }
 
 /* ─── Signup form ────────────────────────────────────────────────────────── */
-.sg-signup { border-top: none; }
 .sg-form-card {
-  background: var(--color-blank-page);
+  background: var(--sg-blank);
   border: 1px solid rgba(112, 92, 108, 0.2);
   border-radius: 18px;
-  padding: 2.25rem 2rem;
-  box-shadow: 0 12px 40px rgba(112, 92, 108, 0.08);
+  padding: 2.5rem 2.25rem;
+  box-shadow: 0 12px 40px rgba(112, 92, 108, 0.1);
 }
 .sg-form-title {
   font-family: var(--font-display);
-  font-size: 1.7rem;
+  font-size: 1.8rem;
   font-weight: 400;
-  color: var(--color-ink-stained);
+  color: var(--sg-bloem);
   text-align: center;
-  margin: 0 0 0.4rem;
-}
-.sg-form-sub {
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  font-weight: 300;
-  color: rgba(16, 15, 16, 0.6);
-  text-align: center;
-  margin: 0 0 1.75rem;
+  margin: 0 0 1.5rem;
 }
 .sg-form { display: flex; flex-direction: column; }
-.sg-name-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
+.sg-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .sg-help {
   margin-top: 0.4rem;
   font-family: var(--font-body);
   font-size: 0.78rem;
   font-weight: 300;
-  color: rgba(16, 15, 16, 0.5);
+  color: rgba(16, 15, 16, 0.55);
 }
 .sg-newsletter {
   display: flex;
@@ -306,14 +657,14 @@
   font-size: 0.85rem;
   font-weight: 300;
   line-height: 1.45;
-  color: rgba(16, 15, 16, 0.7);
+  color: rgba(16, 15, 16, 0.72);
 }
 .sg-newsletter-cb {
   flex-shrink: 0;
   width: 1.05rem;
   height: 1.05rem;
   margin-top: 0.1rem;
-  accent-color: var(--color-bloem);
+  accent-color: var(--sg-bloem);
   cursor: pointer;
 }
 .sg-error {
@@ -327,35 +678,70 @@
   color: #6b3430;
   margin-bottom: 1.25rem;
 }
+.sg-signin-line {
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 300;
+  color: rgba(16, 15, 16, 0.65);
+  margin: 1.25rem 0 0;
+  text-align: center;
+}
+
+/* Wine, not bloem — the Squarespace submit colour. Scoped to this page so
+   .btn-primary stays bloem everywhere inside the app. */
+.sg-form-card .btn-primary {
+  background: var(--sg-wine);
+  border-color: var(--sg-wine);
+  color: var(--sg-cream);
+}
+.sg-form-card .btn-primary:hover {
+  background: var(--sg-wine-deep);
+  border-color: var(--sg-wine-deep);
+}
 
 /* ─── Footer ─────────────────────────────────────────────────────────────── */
 .sg-footer {
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 1px solid rgba(112, 92, 108, 0.14);
+  background: var(--sg-cream);
+  padding: 0 0 3rem;
   text-align: center;
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 300;
-  color: rgba(16, 15, 16, 0.5);
-  line-height: 1.6;
+  color: rgba(16, 15, 16, 0.55);
+  line-height: 1.7;
 }
+.sg-footer .sg-a { color: var(--sg-bloem); }
 
 /* ─── Responsive ─────────────────────────────────────────────────────────── */
-@media (max-width: 560px) {
-  .sg-hero-title { font-size: 2.05rem; }
-  .sg-grid { grid-template-columns: 1fr; }
-  .sg-name-row { grid-template-columns: 1fr; gap: 0; }
-  .sg-form-card { padding: 1.75rem 1.35rem; }
+@media (max-width: 900px) {
+  .sg-cols-3 { grid-template-columns: 1fr; gap: 2.5rem; }
+  .sg-does-list { grid-template-columns: 1fr; gap: 2.25rem; }
+  .sg-does-item + .sg-does-item {
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    padding-top: 2.25rem;
+  }
+  .sg-split,
+  .sg-split--faq { grid-template-columns: 1fr; gap: 2.25rem; }
+  /* Media above text on every split, including the ones that lead with text
+     on desktop — on a phone the picture is the thing that pulls you in. */
+  .sg-split-media { order: -1; }
+  .sg-split-body--first { order: -2; }
+  .sg-sec { padding: 4rem 0; }
+  .sg-sec--soil { padding: 5rem 0; }
 }
 
-/* Emoji scope list (challenge "here's what we'll do") */
-.sg-list--emoji { list-style: none; padding-left: 0; }
-.sg-list--emoji li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin-bottom: 0.6rem;
-  padding-left: 0;
+@media (max-width: 560px) {
+  .sg-wrap { padding: 0 1.4rem; }
+  .sg-topbar-logo { width: 116px; height: 116px; }
+  .sg-topbar-signin { font-size: 0.8rem; padding: 0.45rem 1rem; }
+  .sg-sec { padding: 3.25rem 0; }
+  .sg-curved--top-up::before,
+  .sg-curved--top-down::before { height: 44px; top: -22px; }
+  .sg-badge { max-width: 190px; }
+  .sg-badge--white { max-width: 150px; }
+  .sg-name-row { grid-template-columns: 1fr; gap: 0; }
+  .sg-form-card { padding: 1.85rem 1.4rem; }
+  .sg-soil-veil {
+    background: linear-gradient(180deg, rgba(16, 15, 16, 0.82) 0%, rgba(16, 15, 16, 0.6) 60%, rgba(16, 15, 16, 0.75) 100%);
+  }
 }
-.sg-emoji { flex-shrink: 0; font-size: 1.1rem; line-height: 1.5; }

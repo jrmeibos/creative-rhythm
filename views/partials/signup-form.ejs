@@ -9,7 +9,7 @@
   <% if (locals.full) { %>
     <h2 class="sg-form-title">This cohort is full</h2>
     <p class="sg-body" style="text-align:center; margin-top:0.5rem">
-      Every spot for the January 14 challenge is spoken for. Join the waitlist
+      Every spot for the January 14 workshop is spoken for. Join the waitlist
       and I'll email you the moment a spot opens or the next cohort begins.
     </p>
 
@@ -27,7 +27,7 @@
       Prefer email? <a href="mailto:julia@meibostouch.com?subject=Creative%27s%20Garden%20waitlist" class="sg-link">Reach out directly</a>.
     </p>
   <% } else { %>
-    <h2 class="sg-form-title">Join the three-week challenge</h2>
+    <h2 class="sg-form-title">Join the three-week workshop</h2>
 
     <% if (error && locals.showError) { %>
       <div class="sg-error" role="alert"><%= error %></div>
@@ -74,7 +74,7 @@
         <input type="hidden" name="returnTo" value="<%= returnTo %>">
       <% } %>
 
-      <button type="submit" class="btn btn-primary btn-full">Join the challenge →</button>
+      <button type="submit" class="btn btn-primary btn-full">Join the workshop →</button>
       <p class="sg-help" style="text-align:center; margin-top:0.6rem">
         Next step: a one-time <strong>$199</strong> to hold your spot. We start January 14.
       </p>
