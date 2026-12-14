@@ -28,7 +28,7 @@
         </a>
         <div class="up-anon-nav-actions">
           <a href="/login?returnTo=%2Fupgrade" class="up-anon-nav-link">Sign in</a>
-          <a href="/" class="up-anon-nav-cta">Join the challenge →</a>
+          <a href="/" class="up-anon-nav-cta">Join the workshop →</a>
         </div>
       </nav>
     <% } %>
@@ -55,18 +55,18 @@
       <section class="up-trial-banner" aria-labelledby="up-trial-title">
         <div class="up-trial-copy">
           <p class="up-trial-eyebrow">New here?</p>
-          <h2 class="up-trial-title" id="up-trial-title">Start with the 3-week challenge</h2>
+          <h2 class="up-trial-title" id="up-trial-title">Start with the 3-week workshop</h2>
           <p class="up-trial-body">
-            The challenge is the way in. Three weeks of daily recording to build
+            The workshop is the way in. Three weeks of daily recording to build
             the practice first — <%= locals.challengePriceLabel || '$199' %>, one time.
             The garden opens up from there, if you want to keep going.
           </p>
         </div>
         <div class="up-trial-cta-wrap">
           <% if (!locals.user) { %>
-            <a href="/" class="up-btn up-btn--primary up-btn--trial">Join the 3-week challenge →</a>
+            <a href="/" class="up-btn up-btn--primary up-btn--trial">Join the 3-week workshop →</a>
           <% } else { %>
-            <span class="up-trial-chip">You're in the challenge</span>
+            <span class="up-trial-chip">You're in the workshop</span>
             <p class="up-trial-fineprint">Continue below to explore what comes after.</p>
           <% } %>
         </div>

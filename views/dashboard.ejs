@@ -108,10 +108,10 @@
       <section class="dash-section">
         <div class="mid-card">
           <% if (locals.canContinueFree) { %>
-          <p class="mid-card-eyebrow">Your challenge is complete 🌿</p>
+          <p class="mid-card-eyebrow">Your workshop is complete 🌿</p>
           <h2 class="mid-card-title">Ready to keep growing?</h2>
           <p class="mid-card-body">
-            You've finished the <%= courseLengthWeeks %>-week challenge. If it's felt good, you're
+            You've finished the <%= courseLengthWeeks %>-week workshop. If it's felt good, you're
             welcome to continue on into the garden — Spring, Summer, and Autumn open up, with
             deeper practice through all four seasons. Your Winter stays right where it is.
           </p>
@@ -158,7 +158,7 @@
           <p class="mid-card-eyebrow">A quick check-in 🌱</p>
           <h2 class="mid-card-title">How's your first week going?</h2>
           <p class="mid-card-body">
-            You're about a week into the challenge. A short pulse on how it's landing —
+            You're about a week into the workshop. A short pulse on how it's landing —
             it helps me get ready for our first call together.
           </p>
           <a href="/mid-challenge" class="mid-card-cta">Take the check-in →</a>
@@ -350,8 +350,8 @@
         <section class="ch-refund <%= ch.qualifies ? 'ch-refund--won' : '' %>">
           <div class="ch-refund-head">
             <h2 class="ch-refund-title">
-              <% if (ch.qualifies) { %>You've completed the challenge 🎉
-              <% } else { %>Finish the challenge strong<% } %>
+              <% if (ch.qualifies) { %>You've completed the workshop 🎉
+              <% } else { %>Finish the workshop strong<% } %>
             </h2>
             <p class="ch-refund-sub">
               <% if (ch.qualifies) { %>
@@ -373,7 +373,7 @@
             </li>
             <li class="<%= ch.feedbackSubmitted ? 'is-done' : '' %>">
               <span class="ch-refund-check" aria-hidden="true"><%= ch.feedbackSubmitted ? '✓' : '○' %></span>
-              <span>Share your honest feedback<% if (!ch.feedbackSubmitted) { %> <span class="ch-refund-remain">— at the end of the challenge</span><% } %></span>
+              <span>Share your honest feedback<% if (!ch.feedbackSubmitted) { %> <span class="ch-refund-remain">— at the end of the workshop</span><% } %></span>
             </li>
           </ul>
         </section>

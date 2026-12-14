@@ -226,7 +226,7 @@
 
 .sg-eyebrow {
   font-family: var(--font-body);
-  font-size: 0.88rem;
+  font-size: 1.01rem;
   font-weight: 300;
   color: rgba(16, 15, 16, 0.7);
   margin: 0 0 1rem;
@@ -234,13 +234,17 @@
 
 .sg-body {
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: 1.15rem;
   font-weight: 300;
   line-height: 1.7;
   color: rgba(16, 15, 16, 0.82);
   margin: 0 0 1.15rem;
 }
-.sg-body--sm    { font-size: 0.94rem; }
+.sg-body--sm    { font-size: 1.08rem; }
+/* The hero's single line. At body size one short sentence looked stranded
+   under a headline that big, so it sits between the two — a subhead rather
+   than a loose paragraph — on its own measure. */
+.sg-body--lead  { font-size: 1.32rem; line-height: 1.55; max-width: 36rem; }
 .sg-body--em    { font-style: italic; }
 .sg-body--light { color: rgba(251, 242, 223, 0.92); }
 .sg-body strong { font-weight: 700; }
@@ -261,16 +265,16 @@
 
 .sg-price {
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   font-weight: 700;
   color: var(--sg-ink);
   margin: 1.75rem 0 0.9rem;
 }
-.sg-price--light { color: var(--sg-cream); font-weight: 400; font-size: 1.05rem; }
+.sg-price--light { color: var(--sg-cream); font-weight: 400; font-size: 1.21rem; }
 
 .sg-kicker {
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   font-weight: 700;
   font-style: italic;
   line-height: 1.5;
@@ -280,7 +284,7 @@
 
 .sg-included-label {
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  font-size: 1.06rem;
   font-style: italic;
   color: rgba(16, 15, 16, 0.75);
   margin: 0 0 0.6rem;
@@ -294,7 +298,7 @@
 }
 .sg-bullets li {
   font-family: var(--font-body);
-  font-size: 0.96rem;
+  font-size: 1.1rem;
   font-weight: 300;
   line-height: 1.65;
   color: rgba(16, 15, 16, 0.82);
@@ -341,7 +345,9 @@
 .sg-btn {
   display: inline-block;
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  /* Up with the body copy (x1.15), so the labels don't shrink next to the
+     paragraphs they sit under. */
+  font-size: 1.06rem;
   font-weight: 400;
   letter-spacing: 0.02em;
   text-decoration: none;
@@ -428,7 +434,7 @@
 }
 .sg-does-h {
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.4;
   color: #FFFFFF;
@@ -436,18 +442,19 @@
 }
 .sg-does-p {
   font-family: var(--font-body);
-  font-size: 0.93rem;
+  font-size: 1.07rem;
   font-weight: 300;
   line-height: 1.7;
   color: #FFFFFF;
   margin: 0;
 }
 
-/* The hero is split either side of the band, so the two halves must not read
-   as two sections: the top half keeps its full padding, the bottom half loses
-   most of its own so the band sits inside the hero rather than between two. */
+/* The hero runs straight into the band with no divider between them, so it
+   gives up most of its bottom padding. (It used to continue BELOW the band in
+   a .sg-hero-cont section; that section came out on 14 Dec 2026 — it was
+   absent from Julia's copy doc, and every line of it was repeated word for
+   word in the final pitch.) */
 .sg-hero { padding-bottom: 3.25rem; }
-.sg-hero-cont { padding-top: 3.25rem; }
 
 /* ─── Media ──────────────────────────────────────────────────────────────── */
 .sg-badge {
@@ -494,7 +501,18 @@
 /* ─── Soil band ──────────────────────────────────────────────────────────── */
 /* Squarespace's version of this section uses a native video background that
    isn't extractable, so the footage here is Julia's own. */
-.sg-sec--soil { padding: 7rem 0; }
+.sg-sec--soil {
+  padding: 7rem 0;
+  /* The clip is 16:9, and `cover` crops away whatever the band is shorter than
+     that. The band was 445px tall at 1280px wide against the 720px the whole
+     frame needs, so the top third of the sprout was never on screen (Julia,
+     Dec 2026 — "I can't see the full video"). The band now follows the clip's
+     own ratio instead of its text, capped so it can't swallow a large monitor
+     whole; above ~1460px wide a little comes off the top and bottom again. */
+  min-height: min(56.25vw, 820px);
+  display: grid;
+  align-content: center;
+}
 .sg-soil-video {
   position: absolute;
   inset: 0;
@@ -502,9 +520,10 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The sprout sits low in frame and its top third is a lit backdrop; nudged
-     down so dark soil, not the bright topsoil line, sits behind the text. */
-  object-position: 50% 70%;
+  /* Centred, now that the band is tall enough to hold the whole frame. It used
+     to sit at 70% to choose WHICH third of a cropped frame showed — pointless
+     once nothing is being cropped. */
+  object-position: 50% 50%;
 }
 /* Darker at the left, where the text is, fading across the sprout. Keeps the
    cream above 7:1 over the whole frame rather than only most of it. */
@@ -520,6 +539,108 @@
 /* Above the video and veil, so the arc reads as the section's own edge. */
 .sg-sec--soil::before { z-index: 3; }
 
+/* ─── The climb ──────────────────────────────────────────── */
+/* Four stacks of blocks climbing left to right toward a dashed goal.
+   Three rows: the goal, the stacks, the labels. */
+.sg-ladder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  column-gap: 0.5rem;
+  row-gap: 0.4rem;
+  /* Narrower than the measure above it, and the stacks fill their columns: the
+     four need to sit close enough that a course of bricks reads as running
+     ACROSS the stacks it reaches, which is the whole point of the picture. */
+  max-width: 36rem;
+  margin: 2.75rem auto 2.5rem;
+}
+/* Each step owns the stack row and the label row. Subgrid is what keeps the
+   four stacks on one baseline when "Recording without an audience" wraps to
+   two lines and "Seeing yourself" does not. */
+.sg-ladder-step {
+  grid-row: 2 / span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.sg-ladder-step:nth-of-type(1) { grid-column: 1; }
+.sg-ladder-step:nth-of-type(2) { grid-column: 2; }
+.sg-ladder-step:nth-of-type(3) { grid-column: 3; }
+.sg-ladder-step:nth-of-type(4) { grid-column: 4; }
+
+.sg-ladder-stack {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+/* Every brick is outlined in bloem — 5:1 on the pale green, past the 3:1 a
+   meaningful graphic needs. The outline is what makes the shape legible, which
+   is what lets the FILL carry the other job below without having to clear 3:1
+   on its own. */
+.sg-ladder-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.9rem;
+  border: 2px solid var(--sg-bloem);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  /* Ink on the three lighter fills: 8.7:1, 5.6:1 and — on the third course,
+     the darkest a brick gets before the solid one — 5.6:1. Cream would be 3:1
+     there, which a word this size does not clear. */
+  color: var(--sg-ink);
+}
+
+/* What makes the climb read as cumulative rather than as four towers: a brick
+   is coloured by the step that laid it, not by the stack it is in. So the
+   bottom course is "Recording without an audience" in every stack, the second
+   course is "Seeing yourself" in the three stacks that reach it, and so on —
+   stack four is visibly the first three with one more on top.
+
+   Counted with nth-last-child, so it is counted from the BOTTOM of the stack
+   and holds however many bricks a stack has. The fills are bloem at four
+   strengths over the section's green: faint where the practice is still only
+   outlined, solid at the top. */
+.sg-ladder-block:nth-last-child(1) { background: rgba(112, 92, 108, 0.18); }
+.sg-ladder-block:nth-last-child(2) { background: rgba(112, 92, 108, 0.42); }
+.sg-ladder-block:nth-last-child(3) { background: rgba(112, 92, 108, 0.68); }
+/* The top course is solid bloem, so its word flips to cream: 5.5:1, where ink
+   would be 1.9:1 and unreadable. */
+.sg-ladder-block:nth-last-child(4) {
+  background: var(--sg-bloem);
+  color: var(--sg-cream);
+}
+.sg-ladder-label {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 300;
+  line-height: 1.35;
+  text-align: center;
+  color: rgba(16, 15, 16, 0.82);
+}
+/* Dashed, and sitting one block-gap above the tallest stack: the rung they are
+   climbing toward rather than a fifth thing to do. */
+.sg-ladder-goal {
+  grid-column: 4;
+  grid-row: 1;
+  /* Full column, so its edges line up with the stack it sits on. */
+  padding: 0.55rem 0.4rem;
+  border: 2px dashed var(--sg-bloem);
+  border-radius: 8px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-style: italic;
+  text-align: center;
+  color: var(--sg-bloem);
+}
+
 /* ─── Three short quotes ─────────────────────────────────────────────────── */
 .sg-quote { margin: 0; }
 .sg-quote blockquote {
@@ -531,19 +652,47 @@
   color: var(--sg-sage);
   margin: 0 0 1rem;
 }
-.sg-quote figcaption { font-family: var(--font-body); line-height: 1.5; }
+/* Face, then name over location beside it — a smaller circle than the story
+   cards use, because here it is an attribution line rather than the card's
+   opening image. */
+.sg-quote figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+.sg-quote-photo {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .sg-quote-name {
   display: block;
-  font-size: 0.88rem;
+  font-size: 1.01rem;
   font-weight: 700;
   color: rgba(16, 15, 16, 0.8);
 }
 .sg-quote-where {
   display: block;
-  font-size: 0.88rem;
+  font-size: 1.01rem;
   font-weight: 300;
   font-style: italic;
   color: rgba(16, 15, 16, 0.65);
+}
+
+/* The portraits above each story (Julia, Dec 2026). Flat circles, no ring and
+   no shadow — this page is built out of flat colour and a drop-shadowed photo
+   would be the only lit object on it. */
+.sg-story-photo {
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 0 1.1rem;
 }
 
 /* ─── Three stories ──────────────────────────────────────────────────────── */
@@ -564,7 +713,7 @@
 }
 .sg-story-quote {
   font-family: var(--font-body);
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   font-weight: 300;
   font-style: italic;
   line-height: 1.7;
@@ -598,7 +747,7 @@
   list-style: none;
   padding: 1rem 0;
   font-family: var(--font-body);
-  font-size: 0.98rem;
+  font-size: 1.13rem;
   font-weight: 300;
   color: var(--sg-ink);
 }
@@ -614,7 +763,7 @@
 .sg-faq-item summary:focus-visible { outline: 2px solid var(--sg-bloem); outline-offset: 2px; }
 .sg-faq-item p {
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  font-size: 1.06rem;
   font-weight: 300;
   line-height: 1.7;
   color: rgba(16, 15, 16, 0.78);
@@ -643,7 +792,7 @@
 .sg-help {
   margin-top: 0.4rem;
   font-family: var(--font-body);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 300;
   color: rgba(16, 15, 16, 0.55);
 }
@@ -654,7 +803,7 @@
   margin: 0.25rem 0 1.25rem;
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 0.98rem;
   font-weight: 300;
   line-height: 1.45;
   color: rgba(16, 15, 16, 0.72);
@@ -673,14 +822,14 @@
   border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
   font-family: var(--font-body);
-  font-size: 0.875rem;
+  font-size: 1.01rem;
   font-weight: 300;
   color: #6b3430;
   margin-bottom: 1.25rem;
 }
 .sg-signin-line {
   font-family: var(--font-body);
-  font-size: 0.88rem;
+  font-size: 1.01rem;
   font-weight: 300;
   color: rgba(16, 15, 16, 0.65);
   margin: 1.25rem 0 0;
@@ -705,7 +854,7 @@
   padding: 0 0 3rem;
   text-align: center;
   font-family: var(--font-body);
-  font-size: 0.82rem;
+  font-size: 0.94rem;
   font-weight: 300;
   color: rgba(16, 15, 16, 0.55);
   line-height: 1.7;
@@ -713,6 +862,32 @@
 .sg-footer .sg-a { color: var(--sg-bloem); }
 
 /* ─── Responsive ─────────────────────────────────────────────────────────── */
+/* The climb stays VERTICAL on a phone (Julia, Dec 2026: laid out sideways it
+   stopped reading as a climb at all). Same four stacks, same courses, same
+   grid — only scaled down, so nothing here re-places anything. At 375px that
+   leaves each brick about 79px wide, which is why the labels come down to
+   0.8rem: they have roughly ten characters a line to work with. */
+@media (max-width: 560px) {
+  .sg-ladder {
+    max-width: none;
+    column-gap: 0.3rem;
+    margin-top: 2.25rem;
+  }
+  .sg-ladder-stack { gap: 0.3rem; }
+  /* A brick is about 79px wide at 375 and 65px at 320; "Reviewing" is the
+     longest word and needs to clear both. */
+  .sg-ladder-block { height: 2rem; border-radius: 6px; font-size: 0.78rem; }
+  .sg-ladder-label {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    margin-top: 0.4rem;
+  }
+  .sg-ladder-goal {
+    font-size: 0.78rem;
+    padding: 0.4rem 0.2rem;
+  }
+}
+
 @media (max-width: 900px) {
   .sg-cols-3 { grid-template-columns: 1fr; gap: 2.5rem; }
   .sg-does-list { grid-template-columns: 1fr; gap: 2.25rem; }

@@ -519,7 +519,7 @@ function salesPageLocals(req, extra) {
       "A three-week daily visibility practice for creatives who freeze, overthink "
       + "or burn out trying to share their work. Record privately, log it here, "
       + "and see what unblocks.",
-    ogTitle: "The Creative's Garden — the 3-week visibility challenge",
+    ogTitle: "The Creative's Garden — the 3-week visibility workshop",
     ogUrl: `${baseUrl}/`,
     // 1200×785, so a share card crops it a little. A purpose-made 1200×630
     // would sit better — worth replacing when there's artwork for it.
@@ -1114,7 +1114,7 @@ app.post('/api/continue', requireAuth, (req, res) => {
   const done = db.hasTrialClosingBeenSubmittedByUser(user.id)
     || (typeof weekNumber === 'number' && weekNumber > getCourseLengthWeeks(user));
   if (!done) {
-    return res.status(400).json({ error: 'You can continue once your challenge is complete.' });
+    return res.status(400).json({ error: 'You can continue once your workshop is complete.' });
   }
   db.setUserCourseLengthWeeks(user.id, 12);
   user.course_length_weeks = 12; // keep the live session in sync
@@ -1533,7 +1533,7 @@ function membershipBlockReason(user) {
   const paidChallenge = user.challenge_payment_status === 'paid'
     || user.challenge_payment_status === 'refunded';
   if (!paidChallenge) {
-    return 'The 3-week challenge comes first — that\'s where the practice gets built.';
+    return 'The 3-week workshop comes first — that\'s where the practice gets built.';
   }
   if (user.membership_status === 'active' || user.membership_status === 'past_due') {
     return 'You already have a membership. You can manage it from your profile.';
@@ -1862,7 +1862,7 @@ app.get('/challenge-checkout', requireAuth, (req, res) => {
   // account) goes to their normal destination.
   if (status !== 'pending') return res.redirect('/dashboard');
   res.render('challenge-checkout', {
-    title: 'Join the Challenge',
+    title: 'Join the Workshop',
     priceLabel: STRIPE.formatPrice(STRIPE.getChallengePriceCents()),
     startDate: CHALLENGE_START_DATE,
     stripeConfigured: STRIPE.isConfigured(),
@@ -1910,10 +1910,10 @@ function challengeCheckoutMode() {
 function challengePayBlock(dbUser) {
   if (!dbUser) return { status: 404, error: 'User not found.' };
   if (dbUser.challenge_payment_status !== 'pending') {
-    return { status: 409, error: "You're already in the challenge." };
+    return { status: 409, error: "You're already in the workshop." };
   }
   if (challengeIsFull()) {
-    return { status: 409, error: 'The challenge just filled up — no spots are left in this cohort.' };
+    return { status: 409, error: 'The workshop just filled up — no spots are left in this cohort.' };
   }
   return null;
 }
@@ -1927,7 +1927,7 @@ app.get('/api/challenge/mode', requireAuth, (req, res) => {
 app.post('/api/challenge/create-checkout-session', requireAuth, async (req, res) => {
   if (!STRIPE.isConfigured()) return res.status(503).json({ error: 'Payments are not configured yet.' });
   if (challengeCheckoutMode() !== 'checkout') {
-    return res.status(409).json({ error: 'Checkout is not enabled for the challenge.' });
+    return res.status(409).json({ error: 'Checkout is not enabled for the workshop.' });
   }
   const dbUser = db.getUserById(req.session.user.id);
   const blocked = challengePayBlock(dbUser);
@@ -2859,7 +2859,7 @@ app.get('/calendar', requireAuth, (req, res) => {
   });
 
   const calTitle = isTrial
-    ? `Your ${courseLengthWeeks}-Week Challenge`
+    ? `Your ${courseLengthWeeks}-Week Workshop`
     : (isEvergreen ? 'Your Journey' : 'Your 12-Week Journey');
   const fmtLong = (iso) => iso
     ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -3430,7 +3430,7 @@ app.get('/mid-challenge', requireAuth, (req, res) => {
   if (!isMidChallengeUnlockedFor(req.session.user)) return res.redirect('/dashboard');
   if (db.getAssessment(req.session.user.id, 'mid_challenge')) return res.redirect('/dashboard');
   res.render('mid-challenge', {
-    title: 'Mid-challenge check-in',
+    title: 'Mid-workshop check-in',
     page: 'dashboard',
     questions: MID_CHALLENGE_QUESTIONS,
   });
@@ -3481,7 +3481,7 @@ async function notifyAdminOfMidChallenge(student, row) {
     await sendAdminMilestoneEmail({
       studentName: student.name,
       subject:     `[Creative's Garden] ${student.name} — day-7 check-in`,
-      bodyLine:    `${student.name} just submitted their day-7 mid-challenge check-in.\n\n${lines}`,
+      bodyLine:    `${student.name} just submitted their day-7 mid-workshop check-in.\n\n${lines}`,
     });
   } catch (err) {
     console.error('[mid-challenge] notify failed:', err);
@@ -6969,7 +6969,7 @@ function buildCohortOverview(adminUser, cohorts) {
   const stateFor = d => d < adminToday ? 'past' : (d === adminToday ? 'today' : 'upcoming');
   const evs = db.getCohortEvents(c.id).map(e => ({ date: String(e.event_date).slice(0, 10), title: e.title, kind: 'event' }));
   evs.push({ date: addDaysCivil(start, 7),                 title: 'Day-7 check-in opens',          kind: 'assessment' });
-  evs.push({ date: addDaysCivil(start, CHALLENGE_DAYS - 2), title: 'End-of-challenge reflection opens', kind: 'assessment' });
+  evs.push({ date: addDaysCivil(start, CHALLENGE_DAYS - 2), title: 'End-of-workshop reflection opens', kind: 'assessment' });
   const timeline = evs
     .filter(e => e.date)
     .sort((a, b) => a.date.localeCompare(b.date))

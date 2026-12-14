@@ -313,7 +313,7 @@
                 <%= u.role === 'admin' ? 'Curator' : 'Gardener' %>
               </span>
               <% if (typeof u.course_length_weeks === 'number' && u.course_length_weeks < 12) { %>
-                <span class="admin-lesson-tag" title="<%= u.course_length_weeks %>-week challenge cohort"><%= u.course_length_weeks %>w Challenge</span>
+                <span class="admin-lesson-tag" title="<%= u.course_length_weeks %>-week workshop cohort"><%= u.course_length_weeks %>w Workshop</span>
               <% } %>
               <% if (u.enrollment_tier) {
                 const tierLabels = { solo: 'Grow Solo', community: 'Grow in Community', coaching: 'Grow with Me' };
@@ -422,7 +422,7 @@
           <span class="admin-count"><%= pendingSignups.length %> haven't paid</span>
         </div>
         <p class="admin-field-hint" style="margin:0 0 0.9rem">
-          These people created an account but didn't finish the challenge payment, so they're
+          These people created an account but didn't finish the workshop payment, so they're
           <strong>not in the cohort</strong> and don't take a spot. They can still pay and
           join until it fills — warm leads worth a nudge, or you can remove them.
         </p>
@@ -448,7 +448,7 @@
                 <span class="admin-user-email"><%= u.email %></span>
                 <% if (signedUpLabel) { %><span class="admin-user-activity admin-user-activity--quiet"><%= signedUpLabel %></span><% } %>
               </div>
-              <span class="admin-lesson-tag" title="Created an account but hasn't paid the challenge fee">Unpaid</span>
+              <span class="admin-lesson-tag" title="Created an account but hasn't paid the workshop fee">Unpaid</span>
               <div class="admin-row-actions">
                 <a class="admin-btn-icon" title="Email this person" href="mailto:<%= u.email %>?subject=Your%20spot%20in%20The%20Creative%27s%20Garden">✉</a>
                 <button class="admin-btn-icon admin-btn-icon--danger" type="button" title="Delete"
@@ -585,8 +585,8 @@
                 <th>Gardener</th>
                 <th>Opening</th>
                 <th>Goals</th>
-                <th>Mid-challenge</th>
-                <th>End-of-challenge</th>
+                <th>Mid-workshop</th>
+                <th>End-of-workshop</th>
                 <th></th>
               </tr>
             </thead>
@@ -684,7 +684,7 @@
             <div class="admin-unlock-status-grid">
               <div class="admin-unlock-row">
                 <div>
-                  <strong>Mid-challenge check-in</strong>
+                  <strong>Mid-workshop check-in</strong>
                   <span class="admin-unlock-hint">Day 7<% if (midChallengeUnlockDate) { %> · <%= midChallengeUnlockDate %><% } %></span>
                   <span class="admin-unlock-hint"><%= midChallengeSubmittedCount.done %> / <%= midChallengeSubmittedCount.total %> submitted · each gardener's answers show on their row above</span>
                 </div>
@@ -694,7 +694,7 @@
               </div>
               <div class="admin-unlock-row">
                 <div>
-                  <strong>End-of-challenge reflection</strong>
+                  <strong>End-of-workshop reflection</strong>
                   <span class="admin-unlock-hint">Final days · opens automatically</span>
                   <span class="admin-unlock-hint">Each gardener's answers show on their row above.</span>
                 </div>
@@ -708,7 +708,7 @@
             <span class="admin-settings-block-label">Upgrade page (/upgrade)</span>
             <p class="admin-field-hint">
               While the full course is still being built, <code>/upgrade</code> shows a temporary
-              page: the 3-week challenge + a “coming soon, notify me” form for the full course.
+              page: the 3-week workshop + a “coming soon, notify me” form for the full course.
               Flip to <strong>Live pricing</strong> the day you’re ready to sell the full course —
               your real pricing page returns instantly, unchanged.
             </p>
@@ -741,7 +741,7 @@
 
           <!-- Challenge checkout flow (VAT kill switch) -->
           <div class="admin-settings-block">
-            <span class="admin-settings-block-label">Challenge checkout (VAT)</span>
+            <span class="admin-settings-block-label">Workshop checkout (VAT)</span>
             <p class="admin-field-hint">
               The original checkout can’t collect VAT — it’s the wrong kind of Stripe flow.
               <strong>Stripe Checkout</strong> can. Switching changes nothing about what
@@ -751,7 +751,7 @@
             </p>
             <% if (!challengePriceConfigured) { %>
               <p class="admin-field-hint" style="color:#8a1c1c">
-                <strong>Not available yet.</strong> Create the $199 challenge as a product in
+                <strong>Not available yet.</strong> Create the $199 workshop as a product in
                 Stripe (tax behaviour <em>inclusive</em>), then set
                 <code>STRIPE_PRICE_CHALLENGE</code> in Railway. Until then this stays on the
                 original flow no matter what’s selected.
@@ -895,7 +895,7 @@
       <label class="admin-form-label">Course length</label>
       <select class="admin-input admin-select" id="add-student-length">
         <option value="12">Full course · 12 weeks</option>
-        <option value="3">3-week challenge</option>
+        <option value="3">3-week workshop</option>
       </select>
     </div>
     <p class="admin-dialog-error" id="add-student-error" hidden></p>
@@ -932,7 +932,7 @@
       <label class="admin-form-label">Course length</label>
       <select class="admin-input admin-select" id="edit-student-length">
         <option value="12">Full course · 12 weeks</option>
-        <option value="3">3-week challenge</option>
+        <option value="3">3-week workshop</option>
       </select>
     </div>
     <div class="admin-form-field">
@@ -961,7 +961,7 @@
     <input type="hidden" id="cohort-id">
     <div class="admin-form-field">
       <label class="admin-form-label">Name</label>
-      <input class="admin-input" type="text" id="cohort-name" placeholder="e.g. January Challenge" autocomplete="off">
+      <input class="admin-input" type="text" id="cohort-name" placeholder="e.g. January Workshop" autocomplete="off">
     </div>
     <div class="admin-form-field">
       <label class="admin-form-label">Start date</label>
@@ -1002,7 +1002,7 @@
   <dialog class="admin-dialog" id="dialog-cohort-schedule">
     <h3 class="admin-dialog-title">Schedule — <span id="cohort-schedule-name"></span></h3>
     <p class="admin-field-hint" style="margin:0 0 0.75rem">
-      Dates shown on this cohort's calendar — kick-off call, challenge start, half-way call, end, closing call.
+      Dates shown on this cohort's calendar — kick-off call, workshop start, half-way call, end, closing call.
     </p>
     <div id="cohort-schedule-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:0.9rem"></div>
     <div class="admin-form-field">
@@ -1344,7 +1344,7 @@
     // ── Challenge checkout flow (original Elements ↔ Stripe Checkout) ────────
     async function setChallengeCheckoutMode(mode) {
       const msg = mode === 'checkout'
-        ? 'Switch the challenge to Stripe Checkout?\n\nCustomers will enter card details on Stripe’s page instead of ours. Totals do NOT change — VAT only applies once your registrations are entered in Stripe.\n\nMake a test purchase straight after, and switch back here if anything looks wrong.'
+        ? 'Switch the workshop to Stripe Checkout?\n\nCustomers will enter card details on Stripe’s page instead of ours. Totals do NOT change — VAT only applies once your registrations are entered in Stripe.\n\nMake a test purchase straight after, and switch back here if anything looks wrong.'
         : 'Switch back to the original checkout?\n\nVAT cannot be collected on that flow.';
       if (!confirm(msg)) return;
       await setFlag('challenge_checkout_mode', mode); // reloads on success

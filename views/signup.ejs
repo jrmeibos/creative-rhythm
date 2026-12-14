@@ -28,7 +28,6 @@
     page is actually gone, or the two will drift.
   ───────────────────────────────────────────────────────────────────────── %>
 
-<% var ctaLabel  = locals.full ? 'See the waitlist' : 'Join the experience'; %>
 <% var ctaShort  = locals.full ? 'See the waitlist' : 'Get Started'; %>
 <% var ctaNow    = locals.full ? 'See the waitlist' : 'Sign up now'; %>
 <% var ctaFinal  = locals.full ? 'Join the waitlist' : 'Save your spot in the garden'; %>
@@ -71,22 +70,19 @@
         </h1>
         <p class="sg-banner">21-day Visibility Workshop</p>
 
-        <p class="sg-body">
-          A daily, private talk-to-camera practice for creatives who have things
-          to say but keep getting in their own way. Untangle your message and
-          learn to articulate it out loud.
-        </p>
-        <p class="sg-body">
-          Three minutes a day. Just for you. A daily practice so gentle, you'll
-          actually do it. 100% of participants completed the last round, each
-          with unique results that transformed their relationship to their voice
-          and image.
+        <!-- One line now (Julia's copy doc, 14 Dec 2026), down from two
+             paragraphs. The "100% of participants completed the last round"
+             figure that was in the second one is not lost — it still runs under
+             "Why record videos no one will ever see?" further down. -->
+        <p class="sg-body sg-body--lead">
+          Trust your own voice and show up on camera authentically with this
+          gentle 3-minute-a-day practice.
         </p>
 
         <!-- Second wine CTA, above the green band (Julia, Dec 2026). #A64458 is
              --sg-wine, so this is the page's existing .sg-btn--wine rather than
              a one-off colour. -->
-        <a href="#signup" class="sg-btn sg-btn--wine sg-btn--spot"><%= ctaSpot %></a>
+        <a href="#join" class="sg-btn sg-btn--wine sg-btn--spot"><%= ctaSpot %></a>
       </div>
     </div>
   </section>
@@ -111,11 +107,12 @@
             <path d="M8 9 H32 A5 5 0 0 1 37 14 V25 A5 5 0 0 1 32 30 H19 L11 36 V30 H8 A5 5 0 0 1 3 25 V14 A5 5 0 0 1 8 9 Z"/>
             <path d="M11 16 H29 M11 22 H23"/>
           </svg>
-          <h3 class="sg-does-h">Untangle what you want to say</h3>
+          <h3 class="sg-does-h">Get in touch with your own voice</h3>
           <p class="sg-does-p">
-            Talking out loud sorts your thinking. Many participants remarked at
-            how much it helped them see themselves. "You have to say it to see
-            it."
+            Give your intuition and your spoken voice a chance to merge. Talking
+            out loud with no audience sorts your thinking. Many participants
+            remarked on how much it helped them see themselves. "You have to say
+            it to see it."
           </p>
         </li>
 
@@ -126,50 +123,26 @@
           </svg>
           <h3 class="sg-does-h">Makes the camera ordinary</h3>
           <p class="sg-does-p">
-            The record button stops feeling like a cliff. It won't get easier
-            overnight. But in this safe container, you can experiment with what
-            it feels like to be authentic with the camera and with yourself.
+            It won't get easier overnight. But in this safe container, you can
+            experiment with what it feels like to be authentic with the camera
+            and with yourself. Soon, you'll find the record button stops feeling
+            like a cliff.
           </p>
         </li>
 
         <li class="sg-does-item">
           <svg class="sg-does-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-            <path d="M5 7 V32 H36"/>
-            <path d="M10 25 L17 16 L24 22 L32 11"/>
-            <path d="M10 25 v0 M17 16 v0 M24 22 v0 M32 11 v0" stroke-width="3.4"/>
+            <path d="M2 20 C 8 11, 32 11, 38 20 C 32 29, 8 29, 2 20 Z"/>
+            <circle cx="20" cy="20" r="5"/>
           </svg>
-          <h3 class="sg-does-h">Shows you your own rhythm</h3>
+          <h3 class="sg-does-h">See your blocks clearly</h3>
           <p class="sg-does-p">
-            Three minutes seems like a small task. And yet you'll be amazed at
-            how differently you can feel about it day to day. This small ask
-            will give you an idea of your energy fluctuations in your creative
-            process.
+            Three minutes seems like a small task. And yet, this routine brings
+            blocks bubbling to the surface and finally makes them visible.
           </p>
         </li>
 
       </ul>
-    </div>
-  </section>
-
-  <!-- ── 1c · Hero, continued ───────────────────────────────────────────── -->
-  <section class="sg-sec sg-sec--blank sg-hero-cont">
-    <div class="sg-wrap">
-      <div class="sg-hero-body">
-        <p class="sg-body sg-body--em">What will it unblock for you?</p>
-
-        <p class="sg-price">$199 &nbsp;&rsaquo;&nbsp; Starts January 14th<% if (locals.full) { %> &nbsp;&rsaquo;&nbsp; Full<% } %></p>
-        <p class="sg-included-label">Included:</p>
-        <ul class="sg-bullets">
-          <li>Your own online greenhouse to log recordings and track progress</li>
-          <li>Resource to help unearth what is uniquely yours to talk about
-            (<a href="https://youtu.be/PQf720_2woU?si=CJMvnH3X7f8IEM7S" target="_blank" rel="noopener" class="sg-a">Seed Packets</a>)</li>
-          <li>Grow in community with other creatives with a private group chat</li>
-          <li>Three live group calls (recorded if you can't make it)</li>
-          <li>A free 45-minute one-on-one call when you log 18 of 21 days ($175 value)</li>
-        </ul>
-
-        <a href="#signup" class="sg-btn sg-btn--wine"><%= ctaLabel %></a>
-      </div>
     </div>
   </section>
 
@@ -212,7 +185,7 @@
         <li>It's been so long that “I can't do this” has started to feel like a fact.</li>
       </ul>
       <p class="sg-body">
-        <a href="#signup" class="sg-a">The Creative's Garden</a> is the fertile soil
+        <a href="#join" class="sg-a">The Creative's Garden</a> is the fertile soil
         where your capacity to be seen can grow safely, and at our own self-guided pace.
       </p>
     </div>
@@ -247,16 +220,28 @@
   <section class="sg-sec sg-sec--growth sg-sec--tight">
     <div class="sg-wrap sg-cols-3">
       <figure class="sg-quote">
-        <blockquote>It's a way to check in with myself and feel heard by myself.</blockquote>
-        <figcaption><span class="sg-quote-name">Raquel</span><span class="sg-quote-where">Spain</span></figcaption>
+        <blockquote>“It's a way to check in with myself and feel heard by myself.”</blockquote>
+        <figcaption>
+          <img src="/images/sales/raquel.jpg" alt="" class="sg-quote-photo"
+               width="400" height="400" loading="lazy">
+          <span class="sg-quote-who"><span class="sg-quote-name">Raquel</span><span class="sg-quote-where">Spain</span></span>
+        </figcaption>
       </figure>
       <figure class="sg-quote">
         <blockquote>“It feels like something has been unclogged, a pipe that had been blocked for a while.”</blockquote>
-        <figcaption><span class="sg-quote-name">Francesca</span><span class="sg-quote-where">Italy</span></figcaption>
+        <figcaption>
+          <img src="/images/sales/francesca.jpg" alt="" class="sg-quote-photo"
+               width="400" height="400" loading="lazy">
+          <span class="sg-quote-who"><span class="sg-quote-name">Francesca</span><span class="sg-quote-where">Italy</span></span>
+        </figcaption>
       </figure>
       <figure class="sg-quote">
         <blockquote>“This process showed me that I have valuable things to share.”</blockquote>
-        <figcaption><span class="sg-quote-name">Danette</span><span class="sg-quote-where">Bozeman, USA</span></figcaption>
+        <figcaption>
+          <img src="/images/sales/danette.jpg" alt="" class="sg-quote-photo"
+               width="400" height="400" loading="lazy">
+          <span class="sg-quote-who"><span class="sg-quote-name">Danette</span><span class="sg-quote-where">Bozeman, USA</span></span>
+        </figcaption>
       </figure>
     </div>
   </section>
@@ -264,24 +249,90 @@
   <!-- ── 6 · When being seen doesn't feel safe ──────────────────────────── -->
   <section class="sg-sec sg-sec--blank sg-curved--top-down sg-curve-from-growth">
     <div class="sg-wrap">
-      <h2 class="sg-h2 sg-h2--display sg-h2--sage">When being seen doesn't feel safe, showing up is tremendously hard.</h2>
+      <h2 class="sg-h2 sg-h2--display sg-h2--sage">Struggling with visibility isn't a discipline problem.</h2>
       <div class="sg-measure">
         <p class="sg-body">
-          And yet we'll beat ourselves up when we can't show up consistently.
-          Struggling with visibility <strong>isn't a discipline problem.</strong>
+          It's hard to be seen when you don't feel safe. And yet we'll beat
+          ourselves up when we can't show up consistently.
         </p>
         <p class="sg-body">
           Everything we're doing here is deeply connected to the nervous system.
           Even though the stories about visibility are in your head, they still
           affect your physical body.
         </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 6b · Nurture your voice from the ground up ────────────────── -->
+  <!-- Its own section as of 14 Dec 2026, so it can carry the pale green of the
+       quote band above it (Julia). --top-up: the green bulges up into the
+       near-white section it now sits under. -->
+  <section class="sg-sec sg-sec--growth sg-curved--top-up">
+    <div class="sg-wrap">
+      <h2 class="sg-h2 sg-h2--display sg-h2--sage">Nurture your voice from the ground up</h2>
+      <div class="sg-measure">
         <p class="sg-body">
-          So in the garden, we start practicing visibility in the safest space:
-          with you, alone, with a camera. Recordings nobody else will see.
+          In the garden, we start practicing visibility in the safest space:
+          with you, alone, with a camera. Recordings nobody else will see. As one
+          gardener put it, "it's like a stepping stone I never knew was there
+          before."
         </p>
+      </div>
+
+      <!-- The climb, as building blocks (Julia, Dec 2026). Built in CSS grid
+           rather than drawn as one flat SVG so the four rungs stay real,
+           selectable, translatable text that reflows on a phone — an exported
+           picture of this would be unreadable at 375px and silent to a screen
+           reader.
+
+           The TOP brick of each stack carries that step's name, because the top
+           brick is the course this stack adds; the bricks under it are repeats
+           of courses already named in the shorter stacks to its left. So
+           "Filming" is written once and visibly sits under all four.
+
+           Three grid rows — goal, stacks, labels — with each step spanning the
+           last two as a subgrid, so every stack sits on one baseline and every
+           label starts on one line however many lines it wraps to. -->
+      <figure class="sg-ladder">
+        <div class="sg-ladder-step">
+          <span class="sg-ladder-stack">
+            <span class="sg-ladder-block">Filming</span>
+          </span>
+          <p class="sg-ladder-label">Recording without an audience</p>
+        </div>
+        <div class="sg-ladder-step">
+          <span class="sg-ladder-stack">
+            <span class="sg-ladder-block">Reviewing</span>
+            <span class="sg-ladder-block"></span>
+          </span>
+          <p class="sg-ladder-label">Seeing yourself</p>
+        </div>
+        <div class="sg-ladder-step">
+          <span class="sg-ladder-stack">
+            <span class="sg-ladder-block">Editing</span>
+            <span class="sg-ladder-block"></span>
+            <span class="sg-ladder-block"></span>
+          </span>
+          <p class="sg-ladder-label">Refining your message</p>
+        </div>
+        <div class="sg-ladder-step">
+          <span class="sg-ladder-stack">
+            <span class="sg-ladder-block">Sharing</span>
+            <span class="sg-ladder-block"></span>
+            <span class="sg-ladder-block"></span>
+            <span class="sg-ladder-block"></span>
+          </span>
+          <p class="sg-ladder-label">Sharing your voice</p>
+        </div>
+        <p class="sg-ladder-goal">Visibility</p>
+      </figure>
+
+      <div class="sg-measure">
         <p class="sg-body">
-          If you're interested in growing your capacity to be seen,
-          <a href="#signup" class="sg-a">you're in the right place.</a>
+          If you're interested in growing your capacity to be seen in
+          bite-sized chunks, <a href="#join" class="sg-a">you're in the right place.</a>
         </p>
       </div>
     </div>
@@ -316,10 +367,10 @@
           <a href="https://www.instagram.com/p/DdIECKMvhHq/" target="_blank" rel="noopener" class="sg-a sg-a--gold">I talk more about the results I saw here</a>.
         </p>
         <p class="sg-body sg-body--light">
-          That experiment is where this challenge came from. After testing it on
+          That experiment is where this workshop came from. After testing it on
           10 creatives around the globe, it's now ready for you.
         </p>
-        <a href="#signup" class="sg-btn sg-btn--wine"><%= ctaShort %></a>
+        <a href="#join" class="sg-btn sg-btn--wine"><%= ctaShort %></a>
       </div>
     </div>
   </section>
@@ -349,6 +400,10 @@
     <div class="sg-wrap">
       <div class="sg-cols-3">
         <article class="sg-story">
+          <!-- alt="" on all three: the name is in the heading directly below, so
+               a screen reader repeating it here would only add noise. -->
+          <img src="/images/sales/hiske.jpg" alt="" class="sg-story-photo"
+               width="400" height="400" loading="lazy">
           <h3 class="sg-story-title">It showed up in Hiske's <mark>online presence.</mark></h3>
           <blockquote class="sg-story-quote sg-story-quote--bloem">
             "It really lowered the threshold of making videos for me… now I'm
@@ -364,6 +419,8 @@
           </p>
         </article>
         <article class="sg-story">
+          <img src="/images/sales/danette.jpg" alt="" class="sg-story-photo"
+               width="400" height="400" loading="lazy">
           <h3 class="sg-story-title">It showed up in Danette's <mark>self-concept.</mark></h3>
           <blockquote class="sg-story-quote sg-story-quote--sage">
             "I don't stick with things… especially challenges or programs I buy
@@ -378,6 +435,8 @@
           </p>
         </article>
         <article class="sg-story">
+          <img src="/images/sales/nicole.jpg" alt="" class="sg-story-photo"
+               width="400" height="400" loading="lazy">
           <h3 class="sg-story-title">It showed up in Nicole's <mark>viral post.</mark></h3>
           <blockquote class="sg-story-quote sg-story-quote--bloem">
             "I hadn't posted for months… and I did all of a sudden get the urge
@@ -393,7 +452,7 @@
           </p>
         </article>
       </div>
-      <p class="sg-center"><a href="#signup" class="sg-btn sg-btn--wine"><%= ctaNow %></a></p>
+      <p class="sg-center"><a href="#join" class="sg-btn sg-btn--wine"><%= ctaNow %></a></p>
     </div>
   </section>
 
@@ -528,7 +587,7 @@
         </details>
         <details class="sg-faq-item">
           <summary>How much time does it take?</summary>
-          <p>About 5 to 10 minutes a day to record and log, plus three group calls over the challenge (all optional and recorded).</p>
+          <p>About 5 to 10 minutes a day to record and log, plus three group calls over the workshop (all optional and recorded).</p>
         </details>
         <details class="sg-faq-item">
           <summary>What do I need?</summary>
@@ -539,7 +598,14 @@
   </section>
 
   <!-- ── 14 · Final pitch ───────────────────────────────────────────────── -->
-  <section class="sg-sec sg-sec--sage sg-curved--top-down sg-curve-from-cream">
+  <!-- #join, and every "sign me up" button above lands here rather than on the
+       form itself (Julia, Dec 2026). The price, the dates and what's included
+       are all in this section, so a reader who jumps from the top of the page
+       arrives at the offer with the form one scroll below it — rather than at
+       a form asking for their name before they have been told what it costs.
+       The button INSIDE this section still points at #signup: it is already
+       here, so its only job is to move them on to the form. -->
+  <section class="sg-sec sg-sec--sage sg-curved--top-down sg-curve-from-cream" id="join">
     <div class="sg-wrap sg-split">
       <div class="sg-split-media">
         <img src="/images/sales/garden-circle-white.png" alt=""
