@@ -749,21 +749,46 @@ app.post('/signup', signupLimiter, async (req, res) => {
   }
 });
 
-// Waitlist capture — used by the signup page when the cohort is full. Tags the
-// contact "Garden – Waitlist" in Mailchimp so Julia can reach them when a spot
-// opens or the next cohort starts. Public + rate-limited. If Mailchimp isn't
-// configured we say so plainly so the page can fall back to the mailto link.
+// Email capture for people who are not buying right now. Two callers, two
+// meanings, one endpoint — `source` picks which tag the contact gets:
+//
+//   (omitted) / 'waitlist' — the signup page's full-cohort state. "Tell me when
+//                            a spot opens."
+//   'remind'               — the quiet capture under the signup form. "I read
+//                            all of this and I'm not buying today; tell me when
+//                            the next round opens."
+//
+// The map is a whitelist rather than a passthrough because this endpoint is
+// public and unauthenticated: a caller that could name its own tag could write
+// arbitrary labels into the Mailchimp audience.
+//
+// It is built inside the handler, not at module scope: the MAILCHIMP_TAG_*
+// constants are declared several hundred lines below this route, so a top-level
+// map reads them in the temporal dead zone and the server dies on boot. `node
+// --check` does not catch that — only actually starting it does.
+//
+// Public + rate-limited. If Mailchimp isn't configured we say so plainly so the
+// page can fall back to the mailto link.
 app.post('/api/waitlist', waitlistLimiter, async (req, res) => {
   const email = (req.body.email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   if (!process.env.MAILCHIMP_API_KEY || !MAILCHIMP_SIGNUP.id) {
-    return res.status(503).json({ error: 'The waitlist is not available right now — please email julia@meibostouch.com.' });
+    // Says "sign-up list", not "waitlist": two different forms post here now and
+    // the full-cohort wording was confusing on the "remind me" box.
+    return res.status(503).json({ error: 'The sign-up list is not available right now — please email julia@meibostouch.com.' });
   }
+  const sourceTags = {
+    waitlist: MAILCHIMP_TAG_WAITLIST,
+    remind:   MAILCHIMP_TAG_REMIND,
+  };
+  // Unknown or missing source falls back to the waitlist tag: that is what every
+  // caller meant before `source` existed, so a stale cached page keeps working.
+  const tag = sourceTags[(req.body.source || '').trim()] || MAILCHIMP_TAG_WAITLIST;
   // Fire-and-forget so a Mailchimp hiccup never fails the request; the upsert
   // is idempotent, so a repeat submit just re-confirms the same contact.
-  addContactToMailchimp(email, '', '', [MAILCHIMP_TAG_WAITLIST]).catch(() => {});
+  addContactToMailchimp(email, '', '', [tag]).catch(() => {});
   return res.json({ ok: true });
 });
 
@@ -1296,6 +1321,12 @@ const MAILCHIMP_SIGNUP = {
 const MAILCHIMP_TAG_REGISTERED = "Garden – New Registration"; // en dash
 const MAILCHIMP_TAG_NEWSLETTER = "Meibos Touch";
 const MAILCHIMP_TAG_WAITLIST   = "Garden – Waitlist"; // en dash — full-cohort waitlist
+//   REMIND — someone who read the whole page and did NOT buy. Deliberately a
+//     separate tag from WAITLIST: a waitlister wanted a spot that didn't exist,
+//     so the note to them is "one opened". These people could have bought today
+//     and chose not to, so the note is "the next round is open" — a different
+//     email, and one that reads as nonsense if sent to the other group.
+const MAILCHIMP_TAG_REMIND     = "Garden – Remind Me"; // en dash — not ready this round
 
 // Upsert a contact into the Meibos Touch audience via the Mailchimp Marketing
 // API and apply the given tags. Everyone who registers is added as a

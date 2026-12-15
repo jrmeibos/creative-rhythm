@@ -920,3 +920,89 @@
     background: linear-gradient(180deg, rgba(16, 15, 16, 0.82) 0%, rgba(16, 15, 16, 0.6) 60%, rgba(16, 15, 16, 0.75) 100%);
   }
 }
+
+/* ─── "Remind me" capture ──────────────────────────────────────────────────
+   The last thing on the page, under the signup form. Styled DOWN on purpose:
+   no card, no border, no colour of its own, type a step smaller than the form
+   it sits beneath. It has to be findable by someone who has decided not to buy
+   and invisible to someone still deciding — a second bordered card here would
+   compete with the real form and offer an exit to people who were still
+   reading. The hairline above it is the only thing marking it off. */
+.sg-remind {
+  max-width: 26rem;
+  margin: 2.25rem auto 0;
+  padding-top: 1.6rem;
+  border-top: 1px solid rgba(112, 92, 108, 0.18);
+  text-align: center;
+}
+.sg-remind-q {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-body);
+  font-size: 1.01rem;
+  font-weight: 700;
+  color: rgba(16, 15, 16, 0.78);
+}
+/* Overrides .sg-form's column stack: input and button share one line, so the
+   whole thing reads as one small control rather than a second form. */
+.sg-remind-form {
+  flex-direction: row;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.sg-remind-email { flex: 1 1 auto; min-width: 0; }
+.sg-remind-btn   { flex: 0 0 auto; white-space: nowrap; }
+.sg-remind-note {
+  margin: 0.7rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 300;
+  line-height: 1.45;
+  color: rgba(16, 15, 16, 0.55);
+}
+/* The status line sits outside the form (the row has no space for it), so it
+   needs its own centring rather than .sg-help's left-aligned default. */
+.sg-remind .sg-waitlist-msg { text-align: center; margin-top: 0.6rem; }
+
+/* Labels that only screen readers need. The remind box uses a placeholder as
+   its visible cue, and a placeholder is not a label. */
+.sg-sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 460px) {
+  /* Side by side the button squeezes the input below a usable width, so below
+     this the two stack. Still no card — just a narrower column. */
+  .sg-remind-form { flex-direction: column; }
+  .sg-remind-btn  { width: 100%; }
+}
+
+/* Outline, not filled. Inherited from the app's .btn-primary it came out a
+   solid bloem block — a different colour from this page's rose CTA, so it
+   didn't impersonate the buy button, but a filled button is still a filled
+   button and there should be no second one on this page. Outlined, it stays
+   obvious to someone looking for a way out and recedes for everyone else. */
+.sg-remind-btn,
+.sg-remind-btn:link,
+.sg-remind-btn:visited {
+  background: transparent;
+  color: var(--sg-bloem);
+  /* 0.75, not the 0.45 this started at. With no fill, the border is the only
+     thing that says "button", which makes it a meaningful boundary under WCAG
+     1.4.11 and puts a 3:1 floor on it. Over this cream, 0.45 flattens to
+     #BCAFAB — 1.91:1, well under. 0.75 gives 3.22:1 and still reads quiet. */
+  border: 2px solid rgba(112, 92, 108, 0.75);
+}
+.sg-remind-btn:hover,
+.sg-remind-btn:focus-visible {
+  background: rgba(112, 92, 108, 0.1);
+  border-color: var(--sg-bloem);
+  color: var(--sg-bloem);
+}
+.sg-remind-btn[disabled] { opacity: 0.55; }

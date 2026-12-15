@@ -642,6 +642,37 @@
   <section class="sg-sec sg-sec--cream" id="signup">
     <div class="sg-wrap sg-wrap--narrow">
       <%- include('partials/signup-form', { sfx: '', showError: true }) %>
+
+      <!-- "Remind me" capture (Julia, Dec 2026). Deliberately the LAST thing on
+           the page, and deliberately plain: no card, no colour, smaller type.
+           Someone who reaches it has already read the whole pitch and stopped
+           at the form, so this is the only point on the page where an easy way
+           out costs nothing. Put anywhere higher — beside a CTA, or in its own
+           coloured band — it would read as an alternative to buying and give
+           the undecided an exit before they had finished deciding.
+
+           Hidden when the cohort is full, because the form above has already
+           turned into a waitlist by then and two email boxes on one page is a
+           question about which one to use. -->
+      <% if (!locals.full) { %>
+        <div class="sg-remind">
+          <p class="sg-remind-q">Not ready today?</p>
+          <form class="sg-form sg-waitlist-form sg-remind-form" novalidate
+                data-source="remind"
+                data-success="Got it — I’ll send you one note when the next round opens. 🌱">
+            <label for="remind-email" class="sg-sr-only">Email</label>
+            <input type="email" id="remind-email" name="email"
+                   class="form-input sg-waitlist-email sg-remind-email"
+                   placeholder="you@example.com" autocomplete="email" required>
+            <button type="submit" class="btn btn-primary sg-waitlist-btn sg-remind-btn">Remind me</button>
+          </form>
+          <p class="sg-help sg-waitlist-msg" role="status" aria-live="polite" hidden></p>
+          <p class="sg-remind-note">
+            Leave your email and I’ll send you one note when the next round
+            opens. That’s all it’s for.
+          </p>
+        </div>
+      <% } %>
     </div>
   </section>
 
@@ -704,15 +735,25 @@
   </script>
 
   <script>
-    // Waitlist forms (shown only when the cohort is full). Posts to /api/waitlist,
-    // which tags the contact in Mailchimp. No-op when none are present.
+    // Email capture, for both of the page's non-buying forms: the full-cohort
+    // waitlist, and the "remind me" box under the signup form. Both post to
+    // /api/waitlist, which tags the contact in Mailchimp; `data-source` is what
+    // tells the two apart there. No-op when none are present.
     (function () {
       var forms = document.querySelectorAll('.sg-waitlist-form');
       if (!forms.length) return;
       forms.forEach(function (form) {
         var btn   = form.querySelector('.sg-waitlist-btn');
         var input = form.querySelector('.sg-waitlist-email');
-        var msg   = form.querySelector('.sg-waitlist-msg');
+        // The waitlist card keeps its status line inside the form; the remind
+        // box keeps it outside, because that form is a single input+button row
+        // and a full-width paragraph has nowhere to sit in it.
+        var msg   = form.querySelector('.sg-waitlist-msg')
+                 || form.parentNode.querySelector('.sg-waitlist-msg');
+        if (!btn || !input || !msg) return;
+        var source  = form.getAttribute('data-source') || 'waitlist';
+        var success = form.getAttribute('data-success')
+                   || 'You’re on the list — I’ll be in touch. 🌱';
 
         function show(text, ok) {
           msg.hidden = false;
@@ -731,14 +772,14 @@
           fetch('/api/waitlist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ email: email })
+            body: JSON.stringify({ email: email, source: source })
           })
             .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
             .then(function (res) {
               btn.disabled = false;
               if (res.ok && res.d && res.d.ok) {
                 form.reset();
-                show('You’re on the list — I’ll be in touch. 🌱', true);
+                show(success, true);
               } else {
                 show((res.d && res.d.error) || 'Something went wrong — please try again.', false);
               }
