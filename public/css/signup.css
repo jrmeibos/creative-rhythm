@@ -106,7 +106,9 @@
 .sg-curve-from-cream  { --sg-curve-above: var(--sg-cream); }
 .sg-curve-from-growth { --sg-curve-above: var(--sg-growth); }
 .sg-curve-from-bloem  { --sg-curve-above: var(--sg-bloem); }
-.sg-curve-from-soil   { --sg-curve-above: #1A1512; }
+/* No --from-soil: the video section has flat edges now, and this was the only
+   thing that used it. It also carried a second copy of the #1A1512 literal
+   from .sg-sec--soil, free to drift out of step with it. */
 
 /* ─── Top bar ────────────────────────────────────────────────────────────── */
 /* NOT sticky on purpose — a fixed bar over a page this long eats phone screen
