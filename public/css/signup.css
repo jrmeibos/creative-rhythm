@@ -505,13 +505,26 @@
    isn't extractable, so the footage here is Julia's own. */
 .sg-sec--soil {
   padding: 7rem 0;
-  /* The clip is 16:9, and `cover` crops away whatever the band is shorter than
-     that. The band was 445px tall at 1280px wide against the 720px the whole
-     frame needs, so the top third of the sprout was never on screen (Julia,
-     Dec 2026 — "I can't see the full video"). The band now follows the clip's
-     own ratio instead of its text, capped so it can't swallow a large monitor
-     whole; above ~1460px wide a little comes off the top and bottom again. */
-  min-height: min(56.25vw, 820px);
+  /* Two complaints to satisfy at once, and they pull against each other
+     (Julia, Dec 2026): "I can't see the full video" and, later, "it looks too
+     tall." The clip is 16:9 and `cover` crops away whatever the band is
+     shorter than that, so showing the WHOLE 720px frame costs 56.25vw of
+     height — which is what made it too tall.
+
+     It doesn't need the whole frame. Measured off the final frame of
+     growth.mp4, everything that matters sits between 18.6% and 70% of the
+     clip's height: the higher leaf tip, and the soil line the stem rises out
+     of. The top 18% is empty black and the bottom 30% is a cross-section of
+     dirt. So the band shows a window instead of the frame, and the crop comes
+     off the dead space. See `object-position` below — the two values are a
+     pair and neither means anything alone.
+
+     The second term is a cap, so one section can't swallow a large monitor:
+     past ~1840px the band grows at a quarter of the rate instead of stopping
+     dead. A flat cap looked fine until 2560px (a Studio Display at default
+     scaling), where the window had narrowed enough to put the leaf tip exactly
+     on the top edge. */
+  min-height: min(40vw, 36rem + 10vw);
   display: grid;
   align-content: center;
 }
@@ -522,10 +535,16 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Centred, now that the band is tall enough to hold the whole frame. It used
-     to sit at 70% to choose WHICH third of a cropped frame showed — pointless
-     once nothing is being cropped. */
-  object-position: 50% 50%;
+  /* Not centred: the frame's dead space is all at the top, so the crop has to
+     be too. With `cover`, the visible window starts at `object-position-y ×
+     (1 - visibleFraction)` of the frame. At the 40vw band that fraction is
+     0.711, so 36% puts the window at 10%–82% of the clip: ~8% of clear air
+     above the leaf, and the soil line at 70% with dirt still under it.
+
+     It is deliberately low enough to keep its margin once the band hits its
+     cap and the window narrows. A larger value eats the leaf first, and the
+     leaf is the whole point of the shot. */
+  object-position: 50% 36%;
 }
 /* Darker at the left, where the text is, fading across the sprout. Keeps the
    cream above 7:1 over the whole frame rather than only most of it. */
