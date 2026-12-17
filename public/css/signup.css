@@ -15,7 +15,7 @@
   --sg-bloem:      #705C6C;   /* --color-bloem       */
   --sg-ink:        #100F10;   /* --color-ink-stained */
 
-  --sg-cream:      #FBF2DF;   /* warmer than the app's pearl (#F2EEE3) */
+  --sg-cream:      #FBF2E0;   /* warmer than the app's pearl (#F2EEE3) */
   --sg-wine:       #A64458;   /* the "Join the experience" button      */
   --sg-wine-deep:  #8E3A4B;
   --sg-gold:       #F6C95C;   /* --color-apricity; the text highlights  */
@@ -104,6 +104,9 @@
 
 .sg-curve-from-blank  { --sg-curve-above: var(--sg-blank); }
 .sg-curve-from-cream  { --sg-curve-above: var(--sg-cream); }
+/* Unused since the quotes went cream (Dec 2026), and kept anyway: two green
+   sections are still on the page, so the next curve under one of them wants
+   this back. Unlike --from-soil below, it holds no literal that can drift. */
 .sg-curve-from-growth { --sg-curve-above: var(--sg-growth); }
 .sg-curve-from-bloem  { --sg-curve-above: var(--sg-bloem); }
 /* No --from-soil: the video section has flat edges now, and this was the only
@@ -669,7 +672,9 @@
   font-size: 1.55rem;
   font-weight: 400;
   line-height: 1.25;
-  /* 3.3:1 on the pale green — large-text AA. Not used below this size. */
+  /* 3.5:1 on the cream the quotes now sit on — large-text AA at 24.8px, and
+     a shade better than the 3.3:1 it had on the pale green. Not used below
+     this size: drop the font-size and it stops clearing the bar. */
   color: var(--sg-sage);
   margin: 0 0 1rem;
 }
