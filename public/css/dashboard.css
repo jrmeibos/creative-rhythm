@@ -2799,9 +2799,9 @@
 }
 
 /* ─── Checkbox answer inside the reflect form ─────────────────────────────
-   One optional tick ("something here I'd like to revisit"). The <label> wraps
-   the input so the whole line is the hit target — it's the smallest control
-   on the form and sits last, so it should be easy to catch with a thumb. */
+   One optional tick ("there's an idea in here"). The <label> wraps the input
+   so the whole line is the hit target — it's the smallest control on the
+   form and sits last, so it should be easy to catch with a thumb. */
 .recording-check {
   display: flex;
   align-items: flex-start;
@@ -2832,6 +2832,33 @@
 .recording-check-input:focus-visible {
   outline: 2px solid var(--color-bloem);
   outline-offset: 2px;
+}
+
+/* The box that opens under the tick, for the idea itself. Indented to the
+   checkbox's text column and hung off a rule on the left so it reads as
+   belonging to the line above rather than as a fifth question on the form —
+   it only exists while that line is ticked.
+   `[hidden]` needs restating: the base rule below sets `display`, which beats
+   the UA stylesheet's `display: none` on the attribute. */
+.recording-check-followup {
+  display: block;
+  margin: -0.35rem 0 0.95rem;
+  padding-left: 0.85rem;
+  border-left: 2px solid rgba(112, 92, 108, 0.22);
+  margin-left: 1.65rem;
+}
+.recording-check-followup[hidden] { display: none; }
+/* Tighter than a standalone question: this is a follow-up, not a new topic. */
+.recording-check-followup .recording-reflect-q {
+  font-size: 0.85rem;
+  margin-bottom: 0.2rem;
+}
+.recording-check-followup .recording-reflect-help { margin-bottom: 0.35rem; }
+
+@media (max-width: 420px) {
+  /* The indent costs more than it says on a narrow screen — keep the rule,
+     drop most of the inset so the textarea stays a usable width. */
+  .recording-check-followup { margin-left: 0.5rem; padding-left: 0.65rem; }
 }
 
 .recording-reflect-actions {

@@ -126,6 +126,32 @@ function cuttingValue(prompt, value) {
 }
 app.locals.cuttingValue = cuttingValue;
 
+// Which prompts a given cutting actually has something to say about, in form
+// order. Every surface that lists a logged recording — the Greenhouse
+// archive, the dashboard day view, the PDF — used to carry its own copy of
+// this filter; they're one function now so a rule like the one below lands
+// everywhere at once.
+//
+// The rule: a check is dropped when the follow-up it owns is populated. Left
+// in, a flagged entry with an idea written on it reads
+//
+//     There's an idea in here I want to come back to
+//     There's an idea in here
+//     What's the idea?
+//     Make the reel about almost deleting it
+//
+// — the tick announcing itself, then saying the same thing again, before the
+// one line anybody actually wants. The follow-up already implies the flag.
+// (ejs.renderFile bypasses app.locals — the PDF export passes it explicitly.)
+function populatedCuttingFields(cutting) {
+  const has = (key) => {
+    const v = cutting[key];
+    return v != null && String(v).trim() !== '';
+  };
+  return CUTTING_PROMPTS.filter(p => has(p.key) && !(p.followUp && has(p.followUp)));
+}
+app.locals.populatedCuttingFields = populatedCuttingFields;
+
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 // Capture the raw request body while still parsing JSON. Stripe webhook
@@ -1176,10 +1202,16 @@ app.post('/dashboard/cutting', requireAuth, (req, res) => {
   const body = req.body || {};
   const fields = {};
   let anyFilled = false;
-  // `.active` skips retired prompts, so a question we've stopped asking can't
-  // be written again by a stale form left open in a tab.
-  for (const prompt of CUTTING_PROMPTS.active) {
+  // `.writable` skips retired prompts, so a question we've stopped asking
+  // can't be written again by a stale form left open in a tab. It's a wider
+  // set than `.active` by exactly the follow-ups: the form loop doesn't
+  // render `revisit_note` on its own (its check does), but the client does
+  // send it, so the route has to accept it.
+  for (const prompt of CUTTING_PROMPTS.writable) {
     const { key } = prompt;
+    // Follow-ups are resolved after the loop — whether one counts as content
+    // depends on a check that may not have been read yet.
+    if (prompt.dependsOn) continue;
     // A ticked box is content *about* an entry, not an entry in itself — it
     // deliberately doesn't set anyFilled, so ticking it and writing nothing
     // still saves no row. Anything truthy but "false"/"0" counts as unticked.
@@ -1207,6 +1239,24 @@ app.post('/dashboard/cutting', requireAuth, (req, res) => {
     const raw = typeof body[key] === 'string' ? body[key].trim() : '';
     fields[key] = raw || null;
     if (raw) anyFilled = true;
+  }
+  // Follow-ups (currently just revisit_note). A note only means anything
+  // while the box above it is ticked, so an untick wins over whatever text
+  // the client sent: the form hides that textarea rather than destroying it,
+  // and a stale value in a hidden field must not quietly persist. Doing it
+  // here rather than trusting the client also stops a hand-rolled POST from
+  // storing a note on an unflagged entry, where nothing would ever show it.
+  //
+  // It counts toward anyFilled only when it survives that check — otherwise
+  // typing an idea, changing your mind, and saving an otherwise blank form
+  // would write a row with nothing in it.
+  for (const prompt of CUTTING_PROMPTS.writable) {
+    if (!prompt.dependsOn) continue;
+    const parent = CUTTING_PROMPTS.byKey[prompt.dependsOn];
+    const parentOn = parent && fields[parent.key];
+    const raw = typeof body[prompt.key] === 'string' ? body[prompt.key].trim() : '';
+    fields[prompt.key] = parentOn ? (raw || null) : null;
+    if (fields[prompt.key]) anyFilled = true;
   }
   // An attached video counts as content on its own — someone who uploads the
   // recording but doesn't feel like writing notes has still logged the day.
@@ -3897,20 +3947,29 @@ app.get('/greenhouse/plant', requireAuth, (req, res) => {
 // ─── Cuttings archive: read-only, season-grouped reflections (Build 2) ────
 // Optional query params (all default-friendly):
 //   ?sort=newest|oldest  — day order within each season (default newest)
-//   ?filter=all|watched|unwatched|edited|not-edited  — narrow the set
+//   ?status=watched|unwatched|edited|not-edited  — narrow by watch/edit state
+//   ?rating=keep-growing|return-later|compost    — narrow by Tending category
+//   ?idea=1              — only entries flagged "there's an idea in here"
 // Season order itself always stays in curricular sequence (Winter → Spring
 // → Summer → Autumn) — the course's natural reading direction.
 app.get('/greenhouse/cuttings', requireAuth, (req, res) => {
-  // Two independent filter axes now: status (watch/edit state) and rating
-  // (Tending category). Either can be null (no filter); a value in each
-  // narrows the result set as an AND. The old single ?filter= param is
-  // gone — status and rating replace it.
+  // Three independent filter axes: status (watch/edit state), rating
+  // (Tending category), and idea (flagged at log time). Any can be null (no
+  // filter); values in several narrow the result set as an AND. The old
+  // single ?filter= param is gone — these replace it.
+  //
+  // `idea` is its own axis rather than another Status chip so it can combine
+  // with one: "ideas I flagged and still haven't edited" is the question the
+  // flag exists to answer, and it needs both halves at once.
   const allowedSort   = new Set(['newest', 'oldest']);
   const allowedStatus = new Set(['watched', 'unwatched', 'edited', 'not-edited']);
   const allowedRating = new Set(['keep-growing', 'return-later', 'compost']);
   const sort   = allowedSort.has(req.query.sort)     ? req.query.sort     : 'newest';
   const status = allowedStatus.has(req.query.status) ? req.query.status   : null;
   const rating = allowedRating.has(req.query.rating) ? req.query.rating   : null;
+  // Present-or-absent, not a value: '1' is the only thing that turns it on,
+  // so a stray ?idea=0 reads as off rather than as an unknown filter.
+  const idea   = req.query.idea === '1';
 
   let cuttings = db.getCuttingsForUser(req.session.user.id);
   const totalCount = cuttings.length;
@@ -3926,6 +3985,11 @@ app.get('/greenhouse/cuttings', requireAuth, (req, res) => {
   else if (rating === 'return-later') cuttings = cuttings.filter(c => c.tending_category === 'return_later');
   else if (rating === 'compost')      cuttings = cuttings.filter(c => c.tending_category === 'archive');
   else if (rating === 'just-for-me')  cuttings = cuttings.filter(c => c.tending_category === 'just_for_me');
+
+  // Idea filter. Tests the flag, not the note: a student is free to tick the
+  // box without writing why, and those entries are exactly the ones worth
+  // resurfacing — nothing else will ever remind them.
+  if (idea) cuttings = cuttings.filter(c => c.revisit);
 
   // Sort within-day order. getCuttingsForUser already returns rows in
   // recorded_date DESC + created_at ASC, so 'newest' is a no-op. For
@@ -3987,6 +4051,7 @@ app.get('/greenhouse/cuttings', requireAuth, (req, res) => {
     sort,
     status,
     rating,
+    idea,
     seasonGroups,
     emptyExportNotice: req.query.empty === '1',
   });
@@ -4135,7 +4200,8 @@ app.get('/greenhouse/cuttings/export', requireAuth, async (req, res) => {
       badgePngBase64: CUTTINGS_PDF_ASSETS.badgePngBase64,
       fontFaceCss:    CUTTINGS_PDF_ASSETS.fontFaceCss,
       cuttingPrompts: CUTTING_PROMPTS,  // ejs.renderFile bypasses app.locals
-      cuttingValue,                     // …and so does the display helper
+      cuttingValue,                     // …and so do the display helpers
+      populatedCuttingFields,
       dateRangeLabel,
       seasonGroups,
     }

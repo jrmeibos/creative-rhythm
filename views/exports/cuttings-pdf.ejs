@@ -161,6 +161,17 @@
     margin: 0 0 0.2rem;
     white-space: pre-wrap;
   }
+  /* A ticked box — one line, no prompt above it. Flatter than the on-screen
+     version: no pill, since a tinted capsule prints as a grey smudge. */
+  .entry-flag {
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: rgba(16, 15, 16, 0.62);
+    margin: 1.1rem 0 0.2rem;
+  }
+  .entry-flag:first-child { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -213,15 +224,18 @@
           <p class="entry-date"><%= day.dayLabel %></p>
           <% day.items.forEach(function (entry) { %>
             <%
-              const populatedFields = cuttingPrompts.filter(function (p) {
-                const v = entry[p.key];
-                return v != null && String(v).trim() !== '';
-              });
+              const populatedFields = populatedCuttingFields(entry);
             %>
             <article class="cutting-card">
               <% populatedFields.forEach(function (p, fi) { %>
-                <p class="entry-prompt<%= fi > 0 ? ' entry-prompt--subsequent' : '' %>"><%= p.label %></p>
-                <p class="entry-text"><%= cuttingValue(p, entry[p.key]) %></p>
+                <%# One line, no prompt — see the same branch in
+                    views/greenhouse-cuttings.ejs. %>
+                <% if (p.type === 'check') { %>
+                  <p class="entry-flag"><%= cuttingValue(p, entry[p.key]) %></p>
+                <% } else { %>
+                  <p class="entry-prompt<%= fi > 0 ? ' entry-prompt--subsequent' : '' %>"><%= p.label %></p>
+                  <p class="entry-text"><%= cuttingValue(p, entry[p.key]) %></p>
+                <% } %>
               <% }); %>
             </article>
           <% }); %>

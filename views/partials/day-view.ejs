@@ -99,7 +99,7 @@
 
   <% if (dayview.cuttings && dayview.cuttings.length) { %>
     <% dayview.cuttings.forEach(function (c, idx) { %>
-      <% const populated = cuttingPrompts.filter(p => c[p.key] != null && String(c[p.key]).trim() !== ''); %>
+      <% const populated = populatedCuttingFields(c); %>
       <article class="dayview-entry<%= idx > 0 ? ' dayview-entry--stacked' : '' %>">
         <%# Attached recording. Playback is private: the iframe src is fetched
             from /api/video/:uid/playback, which mints a short-lived signed
@@ -113,10 +113,16 @@
           </div>
         <% } %>
         <% populated.forEach(function (p) { %>
-          <div class="dayview-field">
-            <p class="dayview-field-label"><%= p.label %></p>
-            <p class="dayview-field-text"><%= cuttingValue(p, c[p.key]) %></p>
-          </div>
+          <%# One line, no label — see the same branch in
+              views/greenhouse-cuttings.ejs. %>
+          <% if (p.type === 'check') { %>
+            <p class="dayview-field-flag"><%= cuttingValue(p, c[p.key]) %></p>
+          <% } else { %>
+            <div class="dayview-field">
+              <p class="dayview-field-label"><%= p.label %></p>
+              <p class="dayview-field-text"><%= cuttingValue(p, c[p.key]) %></p>
+            </div>
+          <% } %>
         <% }); %>
       </article>
     <% }); %>

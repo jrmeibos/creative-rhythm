@@ -34,35 +34,40 @@
 
         <%
           // href helper: builds a /greenhouse/cuttings URL with the given
-          // sort/status/rating, omitting any that are default so
+          // sort/status/rating/idea, omitting any that are default so
           // /greenhouse/cuttings stays the canonical "all" URL. Each
-          // toolbar control passes ONE next-value and inherits the other
-          // two from the current request — so clicking flips just that
+          // toolbar control passes ONE next-value and inherits the rest
+          // from the current request — so clicking flips just that
           // dimension.
-          function urlWith(nextSort, nextStatus, nextRating) {
+          function urlWith(nextSort, nextStatus, nextRating, nextIdea) {
             const params = [];
             if (nextSort && nextSort !== 'newest') params.push('sort='   + encodeURIComponent(nextSort));
             if (nextStatus)                         params.push('status=' + encodeURIComponent(nextStatus));
             if (nextRating)                         params.push('rating=' + encodeURIComponent(nextRating));
+            if (nextIdea)                           params.push('idea=1');
             return params.length ? '?' + params.join('&') : '/greenhouse/cuttings';
           }
           // Chip href: if the chip's value is already the active filter,
           // clicking clears it. Otherwise it becomes the new selection.
-          function statusChipHref(v) { return urlWith(sort, status === v ? null : v, rating); }
-          function ratingChipHref(v) { return urlWith(sort, status, rating === v ? null : v); }
+          function statusChipHref(v) { return urlWith(sort, status === v ? null : v, rating, idea); }
+          function ratingChipHref(v) { return urlWith(sort, status, rating === v ? null : v, idea); }
+          function ideaChipHref()    { return urlWith(sort, status, rating, !idea); }
           function chipCls(active)   { return 'cuttings-chip' + (active ? ' is-active' : ''); }
+          // How many axes are narrowing the view — drives the summary count,
+          // the auto-open, and whether "Clear filters" is offered.
+          const activeFilters = (status ? 1 : 0) + (rating ? 1 : 0) + (idea ? 1 : 0);
         %>
 
         <!-- ── Controls (collapsible <details>) ─────────────────────────
              Collapsed by default so the header doesn't crowd the archive.
-             Auto-opens when any filter is active (status || rating) so
-             students don't wonder why a cutting seems to be "missing." -->
-        <details class="cuttings-controls-wrap"<%= (status || rating) ? ' open' : '' %>>
+             Auto-opens when any filter is active so students don't wonder
+             why a cutting seems to be "missing." -->
+        <details class="cuttings-controls-wrap"<%= activeFilters ? ' open' : '' %>>
           <summary class="cuttings-controls-summary">
             <span class="cuttings-controls-summary-title">Sort and Filter</span>
-            <% if (status || rating) { %>
+            <% if (activeFilters) { %>
               <span class="cuttings-controls-summary-count">
-                <%= (status ? 1 : 0) + (rating ? 1 : 0) %> active
+                <%= activeFilters %> active
               </span>
             <% } %>
             <span class="cuttings-controls-summary-chevron" aria-hidden="true">▾</span>
@@ -73,10 +78,10 @@
           <div class="cuttings-control-row cuttings-control-row--sort">
             <span class="cuttings-control-label">Sort</span>
             <div class="cuttings-segmented" role="group" aria-label="Sort order">
-              <a href="<%= urlWith('newest', status, rating) %>"
+              <a href="<%= urlWith('newest', status, rating, idea) %>"
                  class="cuttings-segmented-btn <%= sort === 'newest' ? 'is-active' : '' %>"
                  aria-pressed="<%= sort === 'newest' %>">Newest</a>
-              <a href="<%= urlWith('oldest', status, rating) %>"
+              <a href="<%= urlWith('oldest', status, rating, idea) %>"
                  class="cuttings-segmented-btn <%= sort === 'oldest' ? 'is-active' : '' %>"
                  aria-pressed="<%= sort === 'oldest' %>">Oldest</a>
             </div>
@@ -103,10 +108,22 @@
             </div>
           </div>
 
+          <!-- Ideas: a single on/off chip, independent of both axes above.
+               Its own row rather than a fifth Status chip so it can be
+               combined with one — "flagged, and I still haven't edited it"
+               is the question the flag is for. -->
+          <div class="cuttings-control-row cuttings-control-row--chips">
+            <span class="cuttings-control-label">Ideas</span>
+            <div class="cuttings-chips" role="group" aria-label="Filter by flagged ideas">
+              <a href="<%= ideaChipHref() %>" class="<%= chipCls(idea) %>"
+                 aria-pressed="<%= idea %>">🌿 Has an idea</a>
+            </div>
+          </div>
+
           <!-- Clear-all link — appears only when any filter is active -->
-          <% if (status || rating) { %>
+          <% if (activeFilters) { %>
             <div class="cuttings-control-row cuttings-control-row--clear">
-              <a href="<%= urlWith(sort, null, null) %>" class="cuttings-clear-link">Clear filters</a>
+              <a href="<%= urlWith(sort, null, null, false) %>" class="cuttings-clear-link">Clear filters</a>
             </div>
           <% } %>
         </div>
@@ -118,7 +135,7 @@
           <section class="cuttings-empty cuttings-empty--filter">
             <p class="cuttings-empty-text">Nothing matches that combination.</p>
             <p class="cuttings-empty-sub">
-              <a href="<%= urlWith(sort, null, null) %>" class="cuttings-control-link">Clear filters</a>
+              <a href="<%= urlWith(sort, null, null, false) %>" class="cuttings-control-link">Clear filters</a>
             </p>
           </section>
 
@@ -170,10 +187,10 @@
                   <p class="cutting-date"><%= day.dayLabel %></p>
                   <% day.items.forEach(function (c, ci) { %>
                     <%
-                      const populatedFields = cuttingPrompts.filter(function (p) {
-                        const v = c[p.key];
-                        return v != null && String(v).trim() !== '';
-                      });
+                      // Shared with the day view and the PDF — see
+                      // populatedCuttingFields in server.js for why a ticked
+                      // box disappears once the idea under it is written.
+                      const populatedFields = populatedCuttingFields(c);
                     %>
                     <%
                       // Tending-rating pill — mirrors the button labels on
@@ -189,7 +206,7 @@
                     <article class="cutting-entry<%= day.items.length > 1 ? ' cutting-entry--stacked' : '' %>">
                       <div class="cutting-tending">
                         <% if (tending) { %>
-                          <a href="<%= urlWith(sort, status, c.tending_category === 'archive' ? 'compost' : c.tending_category.replace('_','-')) %>"
+                          <a href="<%= urlWith(sort, status, c.tending_category === 'archive' ? 'compost' : c.tending_category.replace('_','-'), idea) %>"
                              class="cutting-tending-badge cutting-tending-badge--<%= c.tending_category %>">
                             <span aria-hidden="true"><%= tending.emoji %></span>
                             <%= tending.text %>
@@ -200,10 +217,20 @@
                         <% } %>
                       </div>
                       <% populatedFields.forEach(function (p) { %>
-                        <div class="cutting-field">
-                          <p class="cutting-field-label"><%= p.label %></p>
-                          <p class="cutting-text"><%= cuttingValue(p, c[p.key]) %></p>
-                        </div>
+                        <%# A ticked box has no label line. Its `label` is the
+                            question as asked on the form ("There's an idea in
+                            here I want to come back to") and its value is the
+                            same sentence shortened, so stacking them says the
+                            thing twice. `checkedLabel` is written to stand on
+                            its own for exactly this. %>
+                        <% if (p.type === 'check') { %>
+                          <p class="cutting-field-flag"><%= cuttingValue(p, c[p.key]) %></p>
+                        <% } else { %>
+                          <div class="cutting-field">
+                            <p class="cutting-field-label"><%= p.label %></p>
+                            <p class="cutting-text"><%= cuttingValue(p, c[p.key]) %></p>
+                          </div>
+                        <% } %>
                       <% }); %>
                       <% if (tending && c.tending_reflection) { %>
                         <div class="cutting-field cutting-field--tending-reflection">

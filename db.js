@@ -1041,6 +1041,16 @@ db.exec(`
     db.exec("ALTER TABLE cuttings ADD COLUMN revisit INTEGER");
     console.log('✓ Migrated: added revisit to cuttings');
   }
+  // Cuttings: the idea itself, written in the box that opens when `revisit`
+  // is ticked. Plain nullable TEXT — the tick is still the thing that gets
+  // filtered on, and a student is free to flag an entry without saying why.
+  // Kept as its own column rather than folded into `revisit` so the flag
+  // stays a cheap integer for the Greenhouse filter to test, and so rows
+  // written before this existed need no backfill.
+  if (!cuttingCols2.includes('revisit_note')) {
+    db.exec("ALTER TABLE cuttings ADD COLUMN revisit_note TEXT");
+    console.log('✓ Migrated: added revisit_note to cuttings');
+  }
 
   // Cuttings: how the entry was made / where it lives (e.g. "Camera roll",
   // "Voice Memos", "Notebook", or the student's own), and an optional link if
@@ -3779,7 +3789,8 @@ module.exports = {
   // Cuttings: daily reflection from the Dashboard recording practice.
   // Caller is responsible for trimming each field + the all-empty check;
   // this just inserts. `fields` is { reflection_text, talked_about,
-  // how_it_felt, ease_rating, revisit, takeaway } — any/all may be null.
+  // how_it_felt, ease_rating, revisit, revisit_note, takeaway } — any/all may
+  // be null.
   // `takeaway` is a retired prompt: still inserted so the column keeps working
   // for legacy rows, but nothing collects it any more. `recordedDate`
   // is the day-it-happened (YYYY-MM-DD) — caller stamps it explicitly (today
@@ -3791,8 +3802,8 @@ module.exports = {
       INSERT INTO cuttings
         (user_id, season, prompt, recorded_date,
          reflection_text, talked_about, how_it_felt, ease_rating, revisit,
-         takeaway, video_uid, location, link)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         revisit_note, takeaway, video_uid, location, link)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       userId,
       season || null,
@@ -3806,6 +3817,9 @@ module.exports = {
       fields.ease_rating == null ? null : fields.ease_rating,
       // 1 or NULL only — see the `revisit` migration for why never 0.
       fields.revisit ? 1 : null,
+      // Only meaningful alongside a ticked `revisit`; the save route already
+      // nulls it when the box is off, so this doesn't re-check.
+      fields.revisit_note    || null,
       fields.takeaway        || null,
       videoUid || null,
       fields.location || null,
@@ -3929,7 +3943,7 @@ module.exports = {
     return db.prepare(
       `SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
               c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
-              c.ease_rating, c.revisit,
+              c.ease_rating, c.revisit, c.revisit_note,
               c.watched, c.edited, c.kind, c.title,
               latest.category        AS tending_category,
               latest.reflection_text AS tending_reflection,
@@ -3956,7 +3970,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              ease_rating, revisit, watched, edited
+              ease_rating, revisit, revisit_note, watched, edited
        FROM cuttings WHERE user_id = ?
        ORDER BY recorded_date ASC, created_at ASC`
     ).all(userId);
@@ -3980,7 +3994,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              ease_rating, revisit, watched, edited
+              ease_rating, revisit, revisit_note, watched, edited
        FROM cuttings WHERE user_id = ?
          AND recorded_date BETWEEN ? AND ?
        ORDER BY recorded_date ASC, created_at ASC`
@@ -3994,7 +4008,7 @@ module.exports = {
     return db.prepare(
       `SELECT id, created_at, recorded_date, season, prompt,
               reflection_text, talked_about, how_it_felt, takeaway,
-              ease_rating, revisit, watched, edited, video_uid, location, link
+              ease_rating, revisit, revisit_note, watched, edited, video_uid, location, link
        FROM cuttings WHERE user_id = ? AND recorded_date = ?
        ORDER BY created_at ASC`
     ).all(userId, recordedDate);
@@ -4119,7 +4133,7 @@ module.exports = {
       const uncurated = db.prepare(`
         SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
                c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
-               c.ease_rating, c.revisit
+               c.ease_rating, c.revisit, c.revisit_note
         FROM cuttings c
         WHERE c.user_id = ?
           AND NOT EXISTS (
@@ -4141,7 +4155,7 @@ module.exports = {
     const resurfacing = db.prepare(`
       SELECT c.id, c.created_at, c.recorded_date, c.season, c.prompt,
              c.reflection_text, c.talked_about, c.how_it_felt, c.takeaway,
-             c.ease_rating, c.revisit,
+             c.ease_rating, c.revisit, c.revisit_note,
              latest.category  AS last_category,
              latest.curated_at AS last_curated_at
       FROM cuttings c

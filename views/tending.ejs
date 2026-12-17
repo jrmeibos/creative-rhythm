@@ -203,12 +203,19 @@
                     </div>
                   <% } %>
                   <%# Flagged at log time — the student already thought there
-                      was something here. Shown before the review choice so
-                      it's visible while deciding where this one goes. %>
+                      was an idea in here. Shown before the review choice so
+                      it's visible while deciding where this one goes, and it
+                      is often the whole reason this entry is a Cultivate.
+                      The note is their own words from the day, so it leads;
+                      the flag alone speaks only when they didn't write one. %>
                   <% if (c.revisit) { %>
-                    <div class="tending-field">
-                      <div class="tending-field-label">You marked this one</div>
-                      <p class="tending-field-value">Something here you wanted to revisit 🌿</p>
+                    <div class="tending-field tending-field--idea">
+                      <div class="tending-field-label">The idea you flagged 🌿</div>
+                      <% if (c.revisit_note) { %>
+                        <p class="tending-field-value"><%= c.revisit_note %></p>
+                      <% } else { %>
+                        <p class="tending-field-value">You didn't say what it was — see if it comes back to you.</p>
+                      <% } %>
                     </div>
                   <% } %>
                   <% if (c.takeaway) { %>
@@ -223,7 +230,7 @@
                       <p class="tending-field-value"><%= c.reflection_text %></p>
                     </div>
                   <% } %>
-                  <% if (!c.talked_about && !c.how_it_felt && !c.ease_rating && !c.revisit && !c.takeaway && !c.reflection_text) { %>
+                  <% if (!c.talked_about && !c.how_it_felt && !c.ease_rating && !c.revisit && !c.revisit_note && !c.takeaway && !c.reflection_text) { %>
                     <p class="tending-field-empty">You didn't write anything for this one — just watch, and choose where it goes.</p>
                   <% } %>
                 </div>
